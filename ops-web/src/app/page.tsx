@@ -749,7 +749,7 @@ export default function HomePage() {
                   </Link>
                   <Link
                     className="inline-flex items-center gap-3.5 rounded-xl bg-surface-container-lowest px-6 py-3.5 shadow-lg transition-colors hover:bg-surface-container-high"
-                    href="#download"
+                    href="https://play.google.com/apps/internaltest/4701650834241456260"
                   >
                     <Play
                       className="fill-current text-secondary"
@@ -931,7 +931,8 @@ export default function HomePage() {
           <div className="flex flex-col items-center justify-between gap-space-md pt-space-lg font-body-sm text-body-sm md:flex-row">
             <div className="flex flex-wrap items-center gap-space-md text-on-surface-variant">
               <p>
-                © 2025 - 2026 DEGO Urban Mobility Technologies Inc. All rights reserved.
+                © 2025 - 2026 DEGO Urban Mobility Technologies Inc. All rights
+                reserved.
               </p>
               <Link
                 className="transition-colors hover:text-on-surface"
