@@ -10,6 +10,17 @@ export interface IUser extends Document {
   role: UserRole;
   status: UserStatus;
   refreshToken?: string;
+  tokenVersion: number;
+  emailVerified: boolean;
+  emailVerificationCodeHash?: string;
+  emailVerificationExpiresAt?: Date;
+  emailVerificationAttempts: number;
+  passwordResetCodeHash?: string;
+  passwordResetExpiresAt?: Date;
+  passwordResetAttempts: number;
+  accountDeletionCodeHash?: string;
+  accountDeletionExpiresAt?: Date;
+  accountDeletionAttempts: number;
   profile?: {
     first_name: string;
     last_name: string;
@@ -73,6 +84,53 @@ const UserSchema = new Schema<IUser>(
     },
     refreshToken: {
       type: String,
+      select: false,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    emailVerified: {
+      type: Boolean,
+      default: true,
+    },
+    emailVerificationCodeHash: {
+      type: String,
+      select: false,
+    },
+    emailVerificationExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    emailVerificationAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    passwordResetCodeHash: {
+      type: String,
+      select: false,
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    passwordResetAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    accountDeletionCodeHash: {
+      type: String,
+      select: false,
+    },
+    accountDeletionExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    accountDeletionAttempts: {
+      type: Number,
+      default: 0,
       select: false,
     },
     profile: {

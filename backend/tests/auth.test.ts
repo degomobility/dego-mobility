@@ -2,8 +2,11 @@ import request from 'supertest';
 import { createApp } from '../src/app';
 import { setupTestDB } from './setup';
 import { UserRole } from '../src/constants/roles';
+import { mockEmailDelivery, registerAndVerify } from "./authTestHelpers";
 
 setupTestDB();
+beforeEach(() => mockEmailDelivery());
+afterEach(() => jest.restoreAllMocks());
 
 const app = createApp();
 
@@ -33,8 +36,8 @@ describe('Foundation & Auth Endpoints', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.user.email).toBe('jane@example.com');
       expect(res.body.data.user.role).toBe(UserRole.CUSTOMER);
-      expect(res.body.data.tokens.accessToken).toBeDefined();
-      expect(res.body.data.tokens.refreshToken).toBeDefined();
+      expect(res.body.data.requiresEmailVerification).toBe(true);
+      expect(res.body.data.tokens).toBeUndefined();
       expect(res.body.data.profileId).toBeDefined();
     });
 
@@ -53,6 +56,7 @@ describe('Foundation & Auth Endpoints', () => {
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.user.role).toBe(UserRole.DRIVER);
+      expect(res.body.data.requiresEmailVerification).toBe(true);
       expect(res.body.data.profileId).toBeDefined();
     });
 
@@ -97,9 +101,7 @@ describe('Foundation & Auth Endpoints', () => {
 
   describe('POST /api/v1/auth/login', () => {
     beforeEach(async () => {
-      await request(app)
-        .post('/api/v1/auth/register')
-        .send({
+      await registerAndVerify(app, {
           name: 'Alice Smith',
           email: 'alice@example.com',
           phone: '+1444333222',
@@ -139,16 +141,14 @@ describe('Foundation & Auth Endpoints', () => {
     let refreshToken: string;
 
     beforeEach(async () => {
-      const reg = await request(app)
-        .post('/api/v1/auth/register')
-        .send({
+      const { auth } = await registerAndVerify(app, {
           name: 'Bob Auth',
           email: 'bob@example.com',
           phone: '+1555666777',
           password: 'password123',
         });
-      accessToken = reg.body.data.tokens.accessToken;
-      refreshToken = reg.body.data.tokens.refreshToken;
+      accessToken = auth.tokens.accessToken;
+      refreshToken = auth.tokens.refreshToken;
     });
 
     it('should access /me with valid Bearer token', async () => {

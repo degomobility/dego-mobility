@@ -15,8 +15,11 @@ import jwt from "jsonwebtoken";
 import { env } from "../src/config/env";
 import fs from "fs";
 import path from "path";
+import { mockEmailDelivery, registerAndVerify } from "./authTestHelpers";
 
 setupTestDB();
+beforeEach(() => mockEmailDelivery());
+afterEach(() => jest.restoreAllMocks());
 
 const app = createApp();
 const uploadedFiles: string[] = [];
@@ -62,7 +65,7 @@ describe("Driver Onboarding Routes", () => {
 
   beforeEach(async () => {
     // 1. Create Driver User & Profile
-    const driverRes = await request(app).post("/api/v1/auth/register").send({
+    const { registration: driverRegistration, auth: driverAuth } = await registerAndVerify(app, {
       name: "Eric Mugabo",
       email: "eric.driver@example.com",
       phone: "+250788000001",
@@ -70,8 +73,8 @@ describe("Driver Onboarding Routes", () => {
       role: UserRole.DRIVER,
       licenseNumber: "DL-RW-12345",
     });
-    driverAccessToken = driverRes.body.data.tokens.accessToken;
-    driverUserId = driverRes.body.data.user.id;
+    driverAccessToken = driverAuth.tokens.accessToken;
+    driverUserId = driverRegistration.user.id;
 
     // 2. Create Admin User
     const salt = await bcrypt.genSalt(10);
@@ -95,14 +98,14 @@ describe("Driver Onboarding Routes", () => {
     );
 
     // 3. Create Customer User
-    const customerRes = await request(app).post("/api/v1/auth/register").send({
+    const { auth: customerAuth } = await registerAndVerify(app, {
       name: "Customer Alice",
       email: "alice@example.com",
       phone: "+250788111111",
       password: "Password123!",
       role: UserRole.CUSTOMER,
     });
-    customerAccessToken = customerRes.body.data.tokens.accessToken;
+    customerAccessToken = customerAuth.tokens.accessToken;
   });
 
   describe("GET /api/v1/onboarding/me", () => {

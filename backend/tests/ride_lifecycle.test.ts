@@ -16,8 +16,11 @@ import { User } from "../src/modules/users/user.model";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { env } from "../src/config/env";
+import { mockEmailDelivery, registerAndVerify } from "./authTestHelpers";
 
 setupTestDB();
+beforeEach(() => mockEmailDelivery());
+afterEach(() => jest.restoreAllMocks());
 
 const app = createApp();
 
@@ -86,17 +89,16 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
     // 1. Register Admin, Customer, and Driver
     const adminToken = await createAdminToken();
 
-    const custReg = await request(app).post("/api/v1/auth/register").send({
+    const { auth: customerAuth } = await registerAndVerify(app, {
       name: "Alice Rider",
       email: "alice.rider@example.com",
       phone: "+1888000222",
       password: "riderPassword123",
       role: UserRole.CUSTOMER,
     });
-    expect(custReg.status).toBe(201);
-    const customerToken = custReg.body.data.tokens.accessToken;
+    const customerToken = customerAuth.tokens.accessToken;
 
-    const driverReg = await request(app).post("/api/v1/auth/register").send({
+    const { registration: driverRegistration, auth: driverAuth } = await registerAndVerify(app, {
       name: "Bob Chauffeur",
       email: "bob.driver@example.com",
       phone: "+1888000333",
@@ -104,9 +106,8 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
       role: UserRole.DRIVER,
       licenseNumber: "DL-NY-102938",
     });
-    expect(driverReg.status).toBe(201);
-    const driverToken = driverReg.body.data.tokens.accessToken;
-    const driverProfileId = driverReg.body.data.profileId;
+    const driverToken = driverAuth.tokens.accessToken;
+    const driverProfileId = driverRegistration.profileId;
     await activateTestDriver(
       driverProfileId,
       "TEST-VEHICLE-001",
@@ -294,7 +295,7 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
       isActive: true,
     });
 
-    const customerA = await request(app).post("/api/v1/auth/register").send({
+    const { auth: customerA } = await registerAndVerify(app, {
       name: "Customer A",
       email: "customer.a@example.com",
       phone: "+15550000001",
@@ -302,7 +303,7 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
       role: UserRole.CUSTOMER,
     });
 
-    const customerB = await request(app).post("/api/v1/auth/register").send({
+    const { auth: customerB } = await registerAndVerify(app, {
       name: "Customer B",
       email: "customer.b@example.com",
       phone: "+15550000002",
@@ -310,7 +311,7 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
       role: UserRole.CUSTOMER,
     });
 
-    const driver = await request(app).post("/api/v1/auth/register").send({
+    const { registration: driverRegistration, auth: driver } = await registerAndVerify(app, {
       name: "Driver One",
       email: "driver.one@example.com",
       phone: "+15550000003",
@@ -319,14 +320,14 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
       licenseNumber: "DL-123",
     });
     await activateTestDriver(
-      driver.body.data.profileId,
+      driverRegistration.profileId!,
       "TEST-VEHICLE-002",
       "TEST-VIN-00000000002",
     );
 
     await request(app)
       .patch("/api/v1/drivers/me/status")
-      .set("Authorization", `Bearer ${driver.body.data.tokens.accessToken}`)
+      .set("Authorization", `Bearer ${driver.tokens.accessToken}`)
       .send({
         onlineStatus: DriverOnlineStatus.ONLINE,
         availabilityStatus: DriverAvailabilityStatus.AVAILABLE,
@@ -334,7 +335,7 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
 
     await request(app)
       .post("/api/v1/drivers/me/location")
-      .set("Authorization", `Bearer ${driver.body.data.tokens.accessToken}`)
+      .set("Authorization", `Bearer ${driver.tokens.accessToken}`)
       .send({
         coordinates: [-73.9855, 40.7485],
         heading: 90,
@@ -342,7 +343,7 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
 
     const trip = await request(app)
       .post("/api/v1/trips")
-      .set("Authorization", `Bearer ${customerA.body.data.tokens.accessToken}`)
+      .set("Authorization", `Bearer ${customerA.tokens.accessToken}`)
       .send({
         pickup: {
           coordinates: [-73.9851, 40.7488],
@@ -357,12 +358,12 @@ describe("DEGO Full Ride-Hailing Vertical Slice Lifecycle E2E", () => {
 
     const getByOtherUser = await request(app)
       .get(`/api/v1/trips/${trip.body.data._id}`)
-      .set("Authorization", `Bearer ${customerB.body.data.tokens.accessToken}`);
+      .set("Authorization", `Bearer ${customerB.tokens.accessToken}`);
     expect(getByOtherUser.status).toBe(403);
 
     const invalidTransition = await request(app)
       .post(`/api/v1/trips/${trip.body.data._id}/start`)
-      .set("Authorization", `Bearer ${driver.body.data.tokens.accessToken}`);
+      .set("Authorization", `Bearer ${driver.tokens.accessToken}`);
     expect(invalidTransition.status).toBe(400);
   });
 });
