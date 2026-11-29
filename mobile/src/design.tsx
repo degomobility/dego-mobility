@@ -1,5 +1,6 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet } from "react-native";
+import { AppText as Text, AppView as View } from "./components/ThemedNative";
 
 export const palette = { background: "#0e1519", panel: "#171e22", raised: "#242c31", cyan: "#00d4ed", mint: "#36e7bb", text: "#dce2e7", muted: "#a9b9be", gold: "#ffc857" };
 export function RouteCard({pickup, destination}: {pickup: string; destination: string}) {

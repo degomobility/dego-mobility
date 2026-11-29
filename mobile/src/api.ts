@@ -35,6 +35,12 @@ interface AuthResult {
   tokens: { accessToken: string; refreshToken: string };
 }
 
+interface RegistrationResult {
+  user: AuthUser;
+  requiresEmailVerification: boolean;
+  tokens?: { accessToken: string; refreshToken: string };
+}
+
 export interface FareEstimate {
   category: VehicleCategory;
   distanceKm: number;
@@ -627,12 +633,63 @@ export async function register(input: {
   password: string;
   role: "CUSTOMER" | "DRIVER";
 }) {
-  const result = await request<AuthResult>("/auth/register", {
+  const result = await request<RegistrationResult>("/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
   });
+  if (result.tokens) {
+    await saveTokens(result.tokens.accessToken, result.tokens.refreshToken);
+  }
+  return {
+    user: result.user,
+    requiresEmailVerification: result.requiresEmailVerification,
+  };
+}
+
+export async function verifyEmail(email: string, code: string) {
+  const result = await request<AuthResult>("/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
   await saveTokens(result.tokens.accessToken, result.tokens.refreshToken);
   return result.user;
+}
+
+export async function resendEmailVerification(email: string) {
+  return request("/auth/email-verification/resend", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function requestPasswordReset(email: string) {
+  return request("/auth/password-reset/request", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword(email: string, code: string, password: string) {
+  return request("/auth/password-reset/confirm", {
+    method: "POST",
+    body: JSON.stringify({ email, code, password }),
+  });
+}
+
+export async function requestAccountDeletion(email: string) {
+  return request("/auth/account-deletion/request", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function confirmAccountDeletion(email: string, code: string) {
+  await request("/auth/account-deletion/confirm", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+  await SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
 }
 
 export async function restoreSession() {

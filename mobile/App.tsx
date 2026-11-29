@@ -1,29 +1,39 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   StyleSheet,
-  View,
-  Text,
-  TouchableOpacity,
   StatusBar,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { AccountDeletionDialog } from "./src/components/AccountDeletionDialog";
+import { PreferencesDialog } from "./src/components/PreferencesDialog";
+import {
+  AppText as Text,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "./src/components/ThemedNative";
 import { CustomerHomeScreen } from "./src/screens/CustomerHomeScreen";
 import { DriverHomeScreen } from "./src/screens/DriverHomeScreen";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import { DriverOnboardingScreen } from "./src/screens/DriverOnboardingScreen";
 import { AuthUser, DriverOnboarding, getDriverOnboarding, logout, restoreSession } from "./src/api";
+import { PreferencesProvider, usePreferences } from "./src/preferences";
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AppContent />
+      <PreferencesProvider>
+        <AppContent />
+      </PreferencesProvider>
     </SafeAreaProvider>
   );
 }
 
 function AppContent() {
+  const { theme, ready } = usePreferences();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accountDeletionVisible, setAccountDeletionVisible] = useState(false);
+  const [preferencesVisible, setPreferencesVisible] = useState(false);
 
   useEffect(() => {
     restoreSession().then((session) => {
@@ -32,37 +42,93 @@ function AppContent() {
     });
   }, []);
 
-  if (loading)
+  if (loading || !ready)
     return (
       <View style={styles.loading}>
         <Text style={styles.modeLabel}>2GO</Text>
       </View>
     );
-  if (!user) return <AuthScreen onAuthenticated={setUser} />;
+  if (!user) {
+    return (
+      <>
+        <AuthScreen
+          onAuthenticated={setUser}
+          onOpenPreferences={() => setPreferencesVisible(true)}
+        />
+        <PreferencesDialog
+          visible={preferencesVisible}
+          onClose={() => setPreferencesVisible(false)}
+        />
+      </>
+    );
+  }
   if (user.role !== "CUSTOMER" && user.role !== "DRIVER")
     return (
-      <View style={styles.loading}>
-        <Text style={styles.modeLabel}>MOBILE ACCESS</Text>
-        <Text style={styles.accessText}>
-          This account is for Operations. Use the Operations console.
-        </Text>
-        <TouchableOpacity
-          style={styles.signOut}
-          onPress={() => logout().then(() => setUser(null))}
-        >
-          <Text style={styles.signOutText}>Sign out</Text>
-        </TouchableOpacity>
-      </View>
+      <>
+        <View style={styles.loading}>
+          <Text style={styles.modeLabel}>MOBILE ACCESS</Text>
+          <Text style={styles.accessText}>
+            This account is for Operations. Use the Operations console.
+          </Text>
+          <TouchableOpacity
+            style={styles.signOut}
+            accessibilityRole="button"
+            accessibilityLabel="App preferences"
+            onPress={() => setPreferencesVisible(true)}
+          >
+            <Text style={styles.signOutText}>App preferences</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.signOut}
+            onPress={() => logout().then(() => setUser(null))}
+          >
+            <Text style={styles.signOutText}>Sign out</Text>
+          </TouchableOpacity>
+        </View>
+        <PreferencesDialog
+          visible={preferencesVisible}
+          onClose={() => setPreferencesVisible(false)}
+        />
+      </>
     );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" />
+    <SafeAreaView
+      style={[
+        styles.safeArea,
+        { backgroundColor: theme === "dark" ? "#0e1519" : "#f4f7f8" },
+      ]}
+    >
+      <StatusBar barStyle={theme === "dark" ? "light-content" : "dark-content"} />
+      <AccountDeletionDialog
+        visible={accountDeletionVisible}
+        email={user.email}
+        onClose={() => setAccountDeletionVisible(false)}
+        onDeleted={() => {
+          setAccountDeletionVisible(false);
+          setUser(null);
+        }}
+      />
 
       {user.role === "DRIVER" && <View style={styles.sessionBar}>
         <Text style={styles.sessionName}>2Go</Text>
         <Text style={styles.sessionRole}>DRIVER PARTNER</Text>
-        <TouchableOpacity style={{ marginLeft: "auto", padding: 12 }} accessibilityLabel="Sign out" onPress={() => logout().then(() => setUser(null))}>
+        <TouchableOpacity
+          style={{ marginLeft: "auto", padding: 12 }}
+          accessibilityLabel="Delete account"
+          onPress={() => setAccountDeletionVisible(true)}
+        >
+          <Text style={styles.deleteAccountText}>Delete account</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={{ padding: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel="App preferences"
+          onPress={() => setPreferencesVisible(true)}
+        >
+          <Text style={styles.sessionLogout}>Aa</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={{ padding: 12 }} accessibilityLabel="Sign out" onPress={() => logout().then(() => setUser(null))}>
           <Text style={styles.sessionLogout}>Sign out</Text>
         </TouchableOpacity>
       </View>}
@@ -73,11 +139,17 @@ function AppContent() {
             user={user}
             onUserUpdated={(updates) => setUser((current) => current ? { ...current, ...updates } : current)}
             onSignOut={() => logout().then(() => setUser(null))}
+            onDeleteAccount={() => setAccountDeletionVisible(true)}
+            onOpenPreferences={() => setPreferencesVisible(true)}
           />
         ) : (
           <DriverPortal user={user} />
         )}
       </View>
+      <PreferencesDialog
+        visible={preferencesVisible}
+        onClose={() => setPreferencesVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -164,6 +236,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "800",
     marginLeft: "auto",
+  },
+  deleteAccountText: {
+    color: "#ff8992",
+    fontSize: 11,
+    fontWeight: "800",
   },
   loading: {
     flex: 1,
