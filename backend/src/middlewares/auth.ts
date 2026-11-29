@@ -16,6 +16,7 @@ export interface JwtPayload {
   userId: string;
   role: UserRole;
   email: string;
+  tokenVersion?: number;
 }
 
 export const authenticate = async (
@@ -33,7 +34,11 @@ export const authenticate = async (
     const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as JwtPayload;
 
     const user = await User.findById(decoded.userId);
-    if (!user || user.status !== 'ACTIVE') {
+    if (
+      !user ||
+      user.status !== 'ACTIVE' ||
+      (decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)
+    ) {
       return ApiResponse.error(res, 'User not found or account is not active.', 401);
     }
 

@@ -113,6 +113,53 @@ registration endpoint rejects staff and administrator roles. The console
 provides the onboarding review queue, dashboard, users, drivers, vehicles,
 dispatch, and trip views according to the signed-in user's permissions.
 
+## Account recovery, deletion, and email
+
+Customer and driver registration requires email verification. Password recovery
+and account deletion use short-lived, single-use email codes. Login 2FA is not
+enabled. Customers and drivers can request deletion in the mobile Account
+screen; the public deletion-request page is available at
+`/delete-account` in the Operations web deployment. The public privacy policy
+is available at `/privacy-policy`. Set the public deletion-page URL in the
+Google Play Console Data safety account-deletion section, and configure
+`NEXT_PUBLIC_API_URL` in the Operations web deployment to point to the public
+backend API.
+Account verification, password reset, and deletion codes are emailed; successful
+password changes and account deletions also trigger a security notification.
+Trip and payment event emails are not included yet.
+
+Deletion is blocked while the account has an active ride, rental, moving, or
+delivery request. Once eligible, personal account details, saved contacts,
+driver identity uploads, and precise trip locations are removed or anonymized.
+Financial, safety, and operational records may be retained in anonymized form
+where required. Review the published privacy policy against actual retention
+periods, service providers, and applicable legal obligations before release.
+
+Configure SMTP **on the backend only**. Never put SMTP credentials in the
+mobile app or `mobile/.env`. For a Google account, enable 2-Step Verification
+and create a Google App Password; do not use the account's normal password.
+Copy `backend/.env.example` to the backend's environment configuration and set:
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-google-workspace-address@example.com
+SMTP_APP_PASSWORD=your-google-app-password-without-spaces
+EMAIL_FROM=DEGO Mobility <your-google-workspace-address@example.com>
+```
+
+In Docker Compose, provide these as deployment secrets/environment variables.
+Leave them out of source control and build-time mobile configuration.
+
+## Mobile appearance and language
+
+The mobile app provides light/dark appearance and English, French, and
+Kiswahili preferences. English and the existing dark appearance are the
+defaults; selections are saved on the device and available from the sign-in
+screen, the customer Account tab, and the driver header. Mobile labels,
+messages, dates, times, and number formatting follow the selected language.
+
 Uploads use local disk storage by default (`UPLOAD_DIR`, defaulting to
 `backend/uploads`). Docker Compose sets this to `/app/uploads` and persists it
 in the named `driver-uploads` volume. Back up this volume with the database;

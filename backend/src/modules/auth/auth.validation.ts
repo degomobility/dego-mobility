@@ -25,3 +25,23 @@ export const refreshTokenSchema = z.object({
     refreshToken: z.string().min(1, "Refresh token is required"),
   }),
 });
+
+const emailCodeSchema = z.object({
+  email: z.string().email("Invalid email address").transform((value) => value.toLowerCase()),
+  code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
+});
+
+export const verifyEmailSchema = z.object({ body: emailCodeSchema });
+export const resendEmailVerificationSchema = z.object({
+  body: z.object({
+    email: z.string().email("Invalid email address").transform((value) => value.toLowerCase()),
+  }),
+});
+export const requestPasswordResetSchema = resendEmailVerificationSchema;
+export const confirmPasswordResetSchema = z.object({
+  body: emailCodeSchema.extend({
+    password: z.string().min(8, "Password must be at least 8 characters"),
+  }),
+});
+export const requestAccountDeletionSchema = resendEmailVerificationSchema;
+export const confirmAccountDeletionSchema = z.object({ body: emailCodeSchema });

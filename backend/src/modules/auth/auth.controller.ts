@@ -23,6 +23,79 @@ export class AuthController {
     }
   }
 
+  static async verifyEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email, code } = req.body;
+      const result = await AuthService.verifyEmail(email, code);
+      ApiResponse.success(res, result, "Email verified successfully");
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async resendEmailVerification(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await AuthService.resendEmailVerification(req.body.email);
+      ApiResponse.success(
+        res,
+        null,
+        "If the account needs verification, a code has been sent.",
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async requestPasswordReset(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await AuthService.requestPasswordReset(req.body.email);
+      ApiResponse.success(
+        res,
+        null,
+        "If an account exists for that email, a reset code has been sent.",
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async confirmPasswordReset(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email, code, password } = req.body;
+      await AuthService.resetPassword(email, code, password);
+      ApiResponse.success(res, null, "Password reset successfully. Please sign in.");
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async requestAccountDeletion(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await AuthService.requestAccountDeletion(req.body.email);
+      ApiResponse.success(
+        res,
+        null,
+        "If an eligible account exists, a deletion code has been sent.",
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async confirmAccountDeletion(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email, code } = req.body;
+      await AuthService.confirmAccountDeletion(email, code);
+      ApiResponse.success(
+        res,
+        null,
+        "The account has been deactivated and identifying ride data removed.",
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async refresh(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { refreshToken } = req.body;

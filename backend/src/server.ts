@@ -37,9 +37,14 @@ const startServer = async () => {
         if (!token) return next(new Error("Authentication required"));
         const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as {
           userId: string;
+          tokenVersion?: number;
         };
         const user = await User.findById(payload.userId);
-        if (!user || user.status !== "ACTIVE")
+        if (
+          !user ||
+          user.status !== "ACTIVE" ||
+          (payload.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)
+        )
           return next(new Error("Authentication failed"));
         socket.data.userId = user._id.toString();
         socket.data.role = user.role;

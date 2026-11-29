@@ -19,4 +19,13 @@ export const env = {
   DISPATCH_OFFER_TIMEOUT_SECONDS: parseInt(process.env.DISPATCH_OFFER_TIMEOUT_SECONDS || '15', 10),
   DISPATCH_SEARCH_RADIUS_KM: parseFloat(process.env.DISPATCH_SEARCH_RADIUS_KM || '10'),
   UPLOAD_DIR: process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads'),
+  SMTP_HOST: process.env.SMTP_HOST || '',
+  SMTP_PORT: parseInt(process.env.SMTP_PORT || '465', 10),
+  SMTP_SECURE: (process.env.SMTP_SECURE || 'true').toLowerCase() === 'true',
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_APP_PASSWORD: process.env.SMTP_APP_PASSWORD || '',
+  EMAIL_FROM: process.env.EMAIL_FROM || process.env.SMTP_USER || '',
+  MOVERS_API_URL: process.env.MOVERS_API_URL || 'http://localhost:5101/api/v1/movers',
+  RENTALS_API_URL: process.env.RENTALS_API_URL || 'http://localhost:5103/api/v1/car-rentals',
+  DELIVERY_API_URL: process.env.DELIVERY_API_URL || 'http://localhost:5104/api/v1/delivery',
 };
