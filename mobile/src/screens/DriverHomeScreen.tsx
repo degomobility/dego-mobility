@@ -3,14 +3,16 @@ import { PersonCard, RouteCard, ui } from "../design";
 import { TripChatPanel } from "../components/TripChatPanel";
 import { DriverDeliveriesPanel } from "./DriverDeliveriesPanel";
 import {
-  Alert,
   StyleSheet,
-  Text,
-  View,
-  TouchableOpacity,
-  ScrollView,
   Vibration,
 } from "react-native";
+import {
+  AppText as Text,
+  AppView as View,
+  AppTouchableOpacity as TouchableOpacity,
+  AppScrollView as ScrollView,
+} from "../components/ThemedNative";
+import { LocalizedAlert as Alert, usePreferences } from "../preferences";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import * as Location from "expo-location";
 import {
@@ -38,10 +40,13 @@ function toMapCoordinate([longitude, latitude]: [
 function DriverMap({
   location,
   pickup,
+  theme,
 }: {
   location: MapCoordinate | null;
   pickup: MapCoordinate | null;
+  theme: "dark" | "light";
 }) {
+  const { translate } = usePreferences();
   const [route, setRoute] = useState<MapCoordinate[]>([]);
   useEffect(() => {
     let active = true;
@@ -58,7 +63,7 @@ function DriverMap({
   return (
     <View style={styles.driverMapContainer}>
       <MapView
-        userInterfaceStyle="dark"
+        userInterfaceStyle={theme}
         style={styles.driverMap}
         region={{
           latitude: center.latitude,
@@ -76,11 +81,15 @@ function DriverMap({
           <Marker
             coordinate={location}
             pinColor="#00d4ed"
-            title="Your location"
+            title={translate("Your location")}
           />
         )}
         {pickup && (
-          <Marker coordinate={pickup} pinColor="#25bd76" title="Pickup" />
+          <Marker
+            coordinate={pickup}
+            pinColor="#25bd76"
+            title={translate("Pickup")}
+          />
         )}
         {route.length > 1 && <Polyline coordinates={route} strokeColor="#00d4ed" strokeWidth={5} />}
       </MapView>
@@ -101,6 +110,7 @@ export function DriverHomeScreen({
   userId: string;
   userName: string;
 }) {
+  const { theme, formatNumber, formatDecimal } = usePreferences();
   const [activeTab, setActiveTab] = useState<"Rides" | "Earnings" | "Deliveries">("Rides");
   const [isOnline, setIsOnline] = useState(false);
   const [driverState, setDriverState] = useState<
@@ -139,7 +149,7 @@ export function DriverHomeScreen({
       Vibration.vibrate([0, 500, 250, 500]);
       Alert.alert(
         "New ride request",
-        `${trip.pickup.address}\nRWF ${Math.round(trip.estimatedFare).toLocaleString()}`,
+        `${trip.pickup.address}\nRWF ${formatNumber(Math.round(trip.estimatedFare))}`,
         [{ text: "View request" }],
       );
     }
@@ -327,6 +337,7 @@ export function DriverHomeScreen({
         <>
         {activeTab === "Rides" && driverState !== "COMPLETED" && <DriverMap
           location={currentLocation}
+          theme={theme}
           pickup={
             offerTrip
               ? toMapCoordinate(driverState === "IN_TRIP" ? offerTrip.destination.location.coordinates : offerTrip.pickup.location.coordinates)
@@ -369,7 +380,7 @@ export function DriverHomeScreen({
           <View style={styles.statBox}>
             <Text style={styles.statNumber}>
               {earnings
-                ? `${earnings.currency} ${earnings.totalEarnings.toLocaleString()}`
+                ? `${earnings.currency} ${formatNumber(earnings.totalEarnings)}`
                 : "--"}
             </Text>
             <Text style={styles.statLabel}>Total earnings</Text>
@@ -382,7 +393,7 @@ export function DriverHomeScreen({
           </View>
           <View style={styles.statBox}>
             <Text style={styles.statNumber}>
-              {earnings ? `⭐ ${earnings.rating.toFixed(1)}` : "⭐ --"}
+              {earnings ? `⭐ ${formatDecimal(earnings.rating)}` : "⭐ --"}
             </Text>
             <Text style={styles.statLabel}>Rating</Text>
           </View>
@@ -398,12 +409,12 @@ export function DriverHomeScreen({
             <Text style={styles.offerFare}>
               RWF{" "}
               {offerTrip
-                ? Math.round(offerTrip.estimatedFare).toLocaleString()
+                ? formatNumber(Math.round(offerTrip.estimatedFare))
                 : "--"}
             </Text>
             <Text style={styles.offerMeta}>
               {offerTrip
-                ? `${offerTrip.distanceKm.toFixed(2)} km • ${offerTrip.estimatedDurationMinutes} mins • ${offerTrip.category}`
+                ? `${formatDecimal(offerTrip.distanceKm, 2)} km • ${offerTrip.estimatedDurationMinutes} mins • ${offerTrip.category}`
                 : "Loading trip details..."}
             </Text>
 
@@ -478,7 +489,7 @@ export function DriverHomeScreen({
         {/* In-Trip State */}
         {driverState === "IN_TRIP" && (
           <View style={styles.card}>
-            <View style={ui.handle}/><Text style={styles.cardTitle}>{offerTrip?.estimatedDurationMinutes} MIN · {offerTrip?.distanceKm.toFixed(1)} KM</Text><PersonCard name={offerTrip?.customerId?.userId?.name || "Your rider"} detail="Trip in progress"/><RouteCard pickup={offerTrip?.pickup.address || "Pickup"} destination={offerTrip?.destination.address || "Destination"}/>
+            <View style={ui.handle}/><Text style={styles.cardTitle}>{offerTrip?.estimatedDurationMinutes} MIN · {offerTrip ? formatDecimal(offerTrip.distanceKm) : "--"} KM</Text><PersonCard name={offerTrip?.customerId?.userId?.name || "Your rider"} detail="Trip in progress"/><RouteCard pickup={offerTrip?.pickup.address || "Pickup"} destination={offerTrip?.destination.address || "Destination"}/>
             <Text style={styles.passengerText}>
               Destination: {offerTrip?.destination.address || "destination"}
             </Text>
@@ -492,7 +503,7 @@ export function DriverHomeScreen({
               <Text style={styles.acceptBtnText}>
                 Complete Trip & Collect Cash (RWF{" "}
                 {offerTrip
-                  ? Math.round(offerTrip.estimatedFare).toLocaleString()
+                  ? formatNumber(Math.round(offerTrip.estimatedFare))
                   : "--"}
                 )
               </Text>
@@ -505,10 +516,10 @@ export function DriverHomeScreen({
         {driverState === "COMPLETED" && <View style={styles.card}>
           <View style={ui.success}><Text style={ui.check}>✓</Text><Text style={ui.successTitle}>Trip completed!</Text><Text style={ui.muted}>Your trip summary</Text></View>
           <RouteCard pickup={offerTrip?.pickup.address || "Pickup"} destination={offerTrip?.destination.address || "Destination"}/>
-          <View style={ui.receipt}><Text style={ui.label}>TRIP FARE</Text><Text style={ui.total}>RWF {Math.round(offerTrip?.finalFare ?? offerTrip?.estimatedFare ?? 0).toLocaleString()}</Text><View style={ui.receiptRow}><Text style={ui.muted}>Distance</Text><Text style={ui.body}>{offerTrip?.distanceKm.toFixed(1)} km</Text></View><Text style={ui.muted}>Payment status: {offerTrip?.status === "PAID" || offerTrip?.status === "RATED" ? "Paid" : "Awaiting payment confirmation"}</Text></View>
+          <View style={ui.receipt}><Text style={ui.label}>TRIP FARE</Text><Text style={ui.total}>RWF {formatNumber(Math.round(offerTrip?.finalFare ?? offerTrip?.estimatedFare ?? 0))}</Text><View style={ui.receiptRow}><Text style={ui.muted}>Distance</Text><Text style={ui.body}>{offerTrip ? formatDecimal(offerTrip.distanceKm) : "--"} km</Text></View><Text style={ui.muted}>Payment status: {offerTrip?.status === "PAID" || offerTrip?.status === "RATED" ? "Paid" : "Awaiting payment confirmation"}</Text></View>
           <TouchableOpacity style={[styles.btn, styles.acceptBtn]} onPress={() => {setDriverState("IDLE"); setOfferTrip(null); setActiveTab("Rides");}}><Text style={styles.acceptBtnText}>Find next trip</Text></TouchableOpacity>
         </View>}
-        {activeTab === "Earnings" && <View style={styles.card}><Text style={ui.label}>EARNINGS OVERVIEW</Text><Text style={ui.total}>{earnings ? `${earnings.currency} ${earnings.totalEarnings.toLocaleString()}` : "Loading…"}</Text><Text style={ui.footnote}>Earnings from your completed trips.</Text></View>}
+        {activeTab === "Earnings" && <View style={styles.card}><Text style={ui.label}>EARNINGS OVERVIEW</Text><Text style={ui.total}>{earnings ? `${earnings.currency} ${formatNumber(earnings.totalEarnings)}` : "Loading…"}</Text><Text style={ui.footnote}>Earnings from your completed trips.</Text></View>}
         {!!error && <Text style={styles.error}>{error}</Text>}
         </>
         )}

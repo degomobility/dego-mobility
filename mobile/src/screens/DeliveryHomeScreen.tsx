@@ -1,16 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Keyboard,
   Linking,
-  ScrollView,
   StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
 } from "react-native";
+import {
+  AppActivityIndicator as ActivityIndicator,
+  AppScrollView as ScrollView,
+  AppSwitch as Switch,
+  AppText as Text,
+  AppTextInput as TextInput,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "../components/ThemedNative";
+import { usePreferences } from "../preferences";
 import {
   cancelDelivery,
   createDelivery,
@@ -141,6 +144,7 @@ function AddressField({
 }
 
 export function DeliveryHomeScreen() {
+  const { formatNumber, formatDecimal, formatTime } = usePreferences();
   const [pickupAddress, setPickupAddress] = useState("");
   const [destinationAddress, setDestinationAddress] = useState("");
   const [pickupCoordinate, setPickupCoordinate] = useState<MapCoordinate | null>(null);
@@ -405,8 +409,8 @@ export function DeliveryHomeScreen() {
         <View style={styles.estimate}>
           <View>
             <Text style={styles.estimateLabel}>ESTIMATED FARE</Text>
-            <Text style={styles.estimateFare}>{estimate.currency} {estimate.fare.toLocaleString()}</Text>
-            <Text style={styles.helper}>Approx. {estimate.distanceKm.toFixed(1)} km · cash or mobile money, confirmed by Operations</Text>
+            <Text style={styles.estimateFare}>{estimate.currency} {formatNumber(estimate.fare)}</Text>
+            <Text style={styles.helper}>Approx. {formatDecimal(estimate.distanceKm)} km · cash or mobile money, confirmed by Operations</Text>
           </View>
         </View>
       )}
@@ -438,7 +442,7 @@ export function DeliveryHomeScreen() {
         <View key={order._id} style={styles.orderCard}>
           <View style={styles.orderTop}>
             <Text style={styles.status}>{statusLabel[order.status]}</Text>
-            <Text style={styles.fare}>{order.currency} {order.estimatedFare.toLocaleString()}</Text>
+            <Text style={styles.fare}>{order.currency} {formatNumber(order.estimatedFare)}</Text>
           </View>
           <Text style={styles.routeText} numberOfLines={2}>From: {order.pickupAddress}</Text>
           <Text style={styles.routeText} numberOfLines={2}>To: {order.destinationAddress}</Text>
@@ -450,7 +454,7 @@ export function DeliveryHomeScreen() {
               Linking.openURL(`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=16/${latitude}/${longitude}`)
                 .catch((linkError) => setError(linkError instanceof Error ? linkError.message : "Unable to open the courier location."));
             }}>
-              <Text style={styles.driverInfo}>View courier location · updated {new Date(order.driverLocation.updatedAt).toLocaleTimeString()}</Text>
+              <Text style={styles.driverInfo}>View courier location · updated {formatTime(order.driverLocation.updatedAt)}</Text>
             </TouchableOpacity>
           )}
           {order.status === "REQUESTED" && (

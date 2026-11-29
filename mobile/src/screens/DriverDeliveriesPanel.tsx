@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Linking, StyleSheet } from "react-native";
+import {
+  AppText as Text,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "../components/ThemedNative";
+import { LocalizedAlert as Alert } from "../preferences";
+import { usePreferences } from "../preferences";
 import * as Location from "expo-location";
 import {
   DeliveryOrder,
@@ -17,6 +24,7 @@ function nextAction(order: DeliveryOrder): { status: "PICKED_UP" | "IN_TRANSIT" 
 }
 
 export function DriverDeliveriesPanel() {
+  const { formatNumber } = usePreferences();
   const [orders, setOrders] = useState<DeliveryOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -110,7 +118,7 @@ export function DriverDeliveriesPanel() {
           <View key={order._id} style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={styles.status}>{order.status.replaceAll("_", " ")}</Text>
-              <Text style={styles.fare}>{order.currency} {order.estimatedFare.toLocaleString()}</Text>
+              <Text style={styles.fare}>{order.currency} {formatNumber(order.estimatedFare)}</Text>
             </View>
             <Text style={styles.route}>Pickup: {order.pickupAddress}</Text>
             <Text style={styles.route}>Deliver to: {order.destinationAddress}</Text>

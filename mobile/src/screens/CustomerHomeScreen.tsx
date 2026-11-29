@@ -6,19 +6,21 @@ import { DeliveryHomeScreen } from "./DeliveryHomeScreen";
 import { TripChatPanel } from "../components/TripChatPanel";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Keyboard,
   Platform,
   StyleSheet,
-  Text,
-  View,
-  TouchableOpacity,
-  ScrollView,
-  TextInput,
   type ScrollViewInstance,
   type TextInputInstance,
   useWindowDimensions,
 } from "react-native";
+import {
+  AppText as Text,
+  AppView as View,
+  AppTouchableOpacity as TouchableOpacity,
+  AppScrollView as ScrollView,
+  AppTextInput as TextInput,
+} from "../components/ThemedNative";
+import { LocalizedAlert as Alert, usePreferences } from "../preferences";
 import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
 import * as Location from "expo-location";
 import {
@@ -71,6 +73,7 @@ function MapSurface({
   assignedDriverLocation,
   onMapPress,
   fullScreen = false,
+  theme,
 }: {
   pickup: MapCoordinate | null;
   destination: MapCoordinate | null;
@@ -79,14 +82,16 @@ function MapSurface({
   assignedDriverLocation: MapCoordinate | null;
   onMapPress?: (coordinate: MapCoordinate) => void;
   fullScreen?: boolean;
+  theme: "dark" | "light";
 }) {
+  const { translate } = usePreferences();
   const mapRef = useRef<MapView>(null);
   const mapCenter = pickup || destination || DEFAULT_PICKUP;
   return (
     <View style={fullScreen ? styles.fullScreenMap : styles.mapContainer}>
       <MapView
         ref={mapRef}
-        userInterfaceStyle="dark"
+        userInterfaceStyle={theme}
         style={fullScreen ? styles.fullScreenMap : styles.map}
         region={{
           latitude: mapCenter.latitude,
@@ -106,13 +111,17 @@ function MapSurface({
           flipY={false}
         />
         {pickup && (
-          <Marker coordinate={pickup} pinColor={colors.blue} title="Pickup" />
+          <Marker
+            coordinate={pickup}
+            pinColor={colors.blue}
+            title={translate("Pickup")}
+          />
         )}
         {destination && (
           <Marker
             coordinate={destination}
             pinColor="#25bd76"
-            title="Destination"
+            title={translate("Destination")}
           />
         )}
         {nearbyDrivers.map((driver) => {
@@ -122,7 +131,11 @@ function MapSurface({
               key={driver.driverId}
               coordinate={{ latitude, longitude }}
               title={driver.name || "DEGO driver"}
-              description={driver.category || "Available nearby"}
+              description={
+                driver.category
+                  ? translate(driver.category)
+                  : translate("Available nearby")
+              }
             >
               <View style={styles.nearbyVehicleMarker}>
                 <Text style={styles.nearbyVehicleIcon}>🚗</Text>
@@ -134,7 +147,7 @@ function MapSurface({
           <Marker
             coordinate={assignedDriverLocation}
             pinColor="#9b59ff"
-            title="Your assigned driver"
+            title={translate("Your assigned driver")}
           />
         )}
         {route.length > 1 && (
@@ -159,11 +172,16 @@ export function CustomerHomeScreen({
   user,
   onUserUpdated,
   onSignOut,
+  onDeleteAccount,
+  onOpenPreferences,
 }: {
   user: AuthUser;
   onUserUpdated: (updates: Pick<AuthUser, "name" | "phone">) => void;
   onSignOut: () => void;
+  onDeleteAccount: () => void;
+  onOpenPreferences: () => void;
 }) {
+  const { theme, formatNumber, formatDecimal, formatDate } = usePreferences();
   const { height: windowHeight } = useWindowDimensions();
   const userName = user.name;
   const [activeTab, setActiveTab] = useState<"Services" | "Rides" | "Delivery" | "Rentals" | "Movers" | "Activity" | "Account">("Services");
@@ -705,6 +723,7 @@ export function CustomerHomeScreen({
             route={route}
             nearbyDrivers={nearbyDrivers}
             assignedDriverLocation={assignedDriverLocation}
+            theme={theme}
             onMapPress={tripState === "IDLE" ? selectMapLocation : undefined}
             fullScreen
           />
@@ -892,7 +911,7 @@ export function CustomerHomeScreen({
               <View>
                 <Text style={styles.sheetTitle}>Choose your ride</Text>
                 <Text style={styles.sheetSubtitle}>
-                  {`${routedDistanceKm ? `${routedDistanceKm.toFixed(1)} km` : "Route"}${etaMinutes ? ` · ${etaMinutes} min` : ""}`}
+                  {`${routedDistanceKm ? `${formatDecimal(routedDistanceKm)} km` : "Route"}${etaMinutes ? ` · ${etaMinutes} min` : ""}`}
                 </Text>
               </View>
               <TouchableOpacity
@@ -933,7 +952,7 @@ export function CustomerHomeScreen({
                   </View>
                   <Text style={styles.ridePrice}>
                     {estimates[cat]
-                      ? `${estimates[cat]!.currency} ${Math.round(estimates[cat]!.estimatedFare).toLocaleString()}`
+                      ? `${estimates[cat]!.currency} ${formatNumber(Math.round(estimates[cat]!.estimatedFare))}`
                       : "Calculating"}
                   </Text>
                 </TouchableOpacity>
@@ -963,7 +982,7 @@ export function CustomerHomeScreen({
               <Text style={styles.primaryButtonText}>
                 Confirm DEGO {category[0] + category.slice(1).toLowerCase()} ·{" "}
                 {estimate
-                  ? `${estimate.currency} ${Math.round(estimate.estimatedFare).toLocaleString()}`
+                  ? `${estimate.currency} ${formatNumber(Math.round(estimate.estimatedFare))}`
                   : "Calculating..."}
               </Text>
             </TouchableOpacity>
@@ -986,7 +1005,7 @@ export function CustomerHomeScreen({
                 ? "Finding your driver"
                 : "Your driver is heading to you"}
             </Text>
-            <PersonCard name={trip?.driverId?.userId?.name || "Matching your driver"} detail={trip?.driverId?.activeVehicleId ? `${trip.driverId.activeVehicleId.make || ""} ${trip.driverId.activeVehicleId.model || ""}` : "Driver details appear after assignment"} badge={trip?.driverId?.rating ? `★ ${trip.driverId.rating.toFixed(1)}` : undefined}/>
+            <PersonCard name={trip?.driverId?.userId?.name || "Matching your driver"} detail={trip?.driverId?.activeVehicleId ? `${trip.driverId.activeVehicleId.make || ""} ${trip.driverId.activeVehicleId.model || ""}` : "Driver details appear after assignment"} badge={trip?.driverId?.rating ? `★ ${formatDecimal(trip.driverId.rating)}` : undefined}/>
             {trip?.driverId?.activeVehicleId?.plateNumber && <Text style={styles.plate}>{trip.driverId.activeVehicleId.plateNumber}</Text>}
             <RouteCard pickup={pickup} destination={destination}/>
             <TouchableOpacity
@@ -1016,7 +1035,7 @@ export function CustomerHomeScreen({
             </View>
             <Text style={styles.sheetTitle}>Heading to {destination}</Text>
             <Text style={styles.subText}>Live trip tracking is active</Text>
-            <PersonCard name={trip?.driverId?.userId?.name || "Matching your driver"} detail={trip?.driverId?.activeVehicleId ? `${trip.driverId.activeVehicleId.make || ""} ${trip.driverId.activeVehicleId.model || ""}` : "Driver details appear after assignment"} badge={trip?.driverId?.rating ? `★ ${trip.driverId.rating.toFixed(1)}` : undefined}/>
+            <PersonCard name={trip?.driverId?.userId?.name || "Matching your driver"} detail={trip?.driverId?.activeVehicleId ? `${trip.driverId.activeVehicleId.make || ""} ${trip.driverId.activeVehicleId.model || ""}` : "Driver details appear after assignment"} badge={trip?.driverId?.rating ? `★ ${formatDecimal(trip.driverId.rating)}` : undefined}/>
             {trip?.driverId?.activeVehicleId?.plateNumber && <Text style={styles.plate}>{trip.driverId.activeVehicleId.plateNumber}</Text>}
             <RouteCard pickup={pickup} destination={destination}/>
             <TouchableOpacity
@@ -1040,9 +1059,9 @@ export function CustomerHomeScreen({
             <View style={ui.success}><Text style={ui.check}>✓</Text><Text style={ui.label}>TRIP COMPLETED</Text><Text style={ui.successTitle}>You have arrived!</Text><Text style={ui.muted}>Thank you for riding with DEGO.</Text></View><RouteCard pickup={pickup} destination={destination}/><PersonCard name={trip?.driverId?.userId?.name || "Your driver"} detail="Rate your trip"/>
             <Text style={styles.fare}>
               RWF{" "}
-              {Math.round(
+              {formatNumber(Math.round(
                 trip?.finalFare ?? trip?.estimatedFare ?? 0,
-              ).toLocaleString()}
+              ))}
             </Text>
             <Text style={styles.subText}>Rate your driver</Text>
             <View style={styles.ratingRow}>
@@ -1054,9 +1073,9 @@ export function CustomerHomeScreen({
             </View>
             <View style={ui.receipt}>
               <Text style={ui.heading}>Fare summary</Text>
-              <View style={ui.receiptRow}><Text style={ui.muted}>Distance</Text><Text style={ui.body}>{trip?.distanceKm.toFixed(1)} km</Text></View>
+              <View style={ui.receiptRow}><Text style={ui.muted}>Distance</Text><Text style={ui.body}>{trip ? formatDecimal(trip.distanceKm) : "--"} km</Text></View>
               <View style={ui.receiptRow}><Text style={ui.muted}>Estimated duration</Text><Text style={ui.body}>{trip?.estimatedDurationMinutes} min</Text></View>
-              <View style={ui.receiptRow}><Text style={ui.heading}>Trip total</Text><Text style={ui.total}>RWF {Math.round(trip?.finalFare ?? trip?.estimatedFare ?? 0).toLocaleString()}</Text></View>
+              <View style={ui.receiptRow}><Text style={ui.heading}>Trip total</Text><Text style={ui.total}>RWF {formatNumber(Math.round(trip?.finalFare ?? trip?.estimatedFare ?? 0))}</Text></View>
             </View>
             <TouchableOpacity
               style={styles.primaryButton}
@@ -1121,7 +1140,7 @@ export function CustomerHomeScreen({
               <View key={historyTrip._id} style={styles.historyCard}>
                 <View style={styles.historyHeader}>
                   <View>
-                    <Text style={styles.historyDate}>{new Date(historyTrip.timestamps?.requestedAt || historyTrip.createdAt || Date.now()).toLocaleDateString()}</Text>
+                    <Text style={styles.historyDate}>{formatDate(historyTrip.timestamps?.requestedAt || historyTrip.createdAt || Date.now())}</Text>
                     <Text style={styles.historyCategory}>DEGO {historyTrip.category.toLowerCase()}</Text>
                   </View>
                   <View style={[styles.statusPill, historyTrip.status === "CANCELLED" && styles.statusPillCancelled]}>
@@ -1131,7 +1150,7 @@ export function CustomerHomeScreen({
                 <RouteCard pickup={historyTrip.pickup.address} destination={historyTrip.destination.address} />
                 <View style={styles.historyFooter}>
                   <Text style={styles.historyDriver}>{historyTrip.driverId?.userId?.name || "No driver assigned"}</Text>
-                  <Text style={styles.historyFare}>RWF {Math.round(historyTrip.finalFare ?? historyTrip.estimatedFare).toLocaleString()}</Text>
+                  <Text style={styles.historyFare}>RWF {formatNumber(Math.round(historyTrip.finalFare ?? historyTrip.estimatedFare))}</Text>
                 </View>
                 {historyTrip.cancellationReason && <Text style={styles.cancellationReason}>{historyTrip.cancellationReason}</Text>}
                 <TouchableOpacity style={styles.rideAgainButton} onPress={() => rideAgain(historyTrip)}>
@@ -1171,7 +1190,18 @@ export function CustomerHomeScreen({
               )) : <Text style={styles.emptyText}>No saved places yet.</Text>}
             </View>
             {!!error && <Text style={styles.error}>{error}</Text>}
+            <TouchableOpacity
+              style={styles.preferencesAccountButton}
+              accessibilityRole="button"
+              accessibilityLabel="App preferences"
+              onPress={onOpenPreferences}
+            >
+              <Text style={styles.preferencesAccountText}>App preferences · Theme & language</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.signOutButton} onPress={onSignOut}><Text style={styles.signOutText}>Sign out</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.deleteAccountButton} onPress={onDeleteAccount}>
+              <Text style={styles.deleteAccountText}>Delete account</Text>
+            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
@@ -1899,8 +1929,12 @@ const styles = StyleSheet.create({
   savedPlaceIcon: { color: colors.blue, fontSize: 23 },
   savedPlaceName: { color: colors.ink, fontSize: 14, fontWeight: "800" },
   savedPlaceAddress: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 2 },
+  preferencesAccountButton: { minHeight: 48, borderColor: colors.line, borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 12 },
+  preferencesAccountText: { color: colors.blue, fontSize: 13, fontWeight: "800" },
   signOutButton: { minHeight: 52, borderColor: "#65383e", borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 20 },
   signOutText: { color: "#ff8b91", fontSize: 14, fontWeight: "900" },
+  deleteAccountButton: { minHeight: 48, borderColor: "#65383e", borderWidth: 1, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 24 },
+  deleteAccountText: { color: "#ff8b91", fontSize: 13, fontWeight: "800" },
   bottomNav: {
     position: "absolute",
     bottom: 0,

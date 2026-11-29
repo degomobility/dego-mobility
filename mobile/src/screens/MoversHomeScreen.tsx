@@ -1,16 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
 } from "react-native";
+import {
+  AppActivityIndicator as ActivityIndicator,
+  AppScrollView as ScrollView,
+  AppText as Text,
+  AppTextInput as TextInput,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "../components/ThemedNative";
+import { LocalizedAlert as Alert } from "../preferences";
+import { usePreferences } from "../preferences";
 import {
   acceptMoverQuote,
   cancelMoverRequest,
@@ -49,11 +52,16 @@ function statusLabel(status: MoverMove["status"]) {
   return status.replaceAll("_", " ");
 }
 
-function money(amount: number, currency: string) {
-  return `${currency} ${amount.toLocaleString()}`;
+function money(
+  amount: number,
+  currency: string,
+  formatNumber: (value: number) => string,
+) {
+  return `${currency} ${formatNumber(amount)}`;
 }
 
 export function MoversHomeScreen({ user }: { user: AuthUser }) {
+  const { formatNumber, formatDateTime } = usePreferences();
   const initialDate = useMemo(() => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
@@ -276,7 +284,7 @@ export function MoversHomeScreen({ user }: { user: AuthUser }) {
             <View style={styles.vehicleIcon}><Text style={styles.vehicleGlyph}>▰</Text></View>
             <View style={styles.vehicleDetails}>
               <Text style={styles.cardTitle}>{vehicle.vehicleType.replaceAll("_", " ")} · {vehicle.make} {vehicle.model}</Text>
-              <Text style={styles.hint}>{vehicle.city} · up to {vehicle.capacityKg.toLocaleString()} kg · {vehicle.volumeM3} m³ · crew up to {vehicle.crewCapacity}</Text>
+              <Text style={styles.hint}>{vehicle.city} · up to {formatNumber(vehicle.capacityKg)} kg · {vehicle.volumeM3} m³ · crew up to {vehicle.crewCapacity}</Text>
               <Text style={styles.agencyName}>{vehicle.agency?.name || "Approved moving agency"}</Text>
             </View>
           </View>
@@ -295,18 +303,18 @@ export function MoversHomeScreen({ user }: { user: AuthUser }) {
               <Text style={[styles.status, move.status === "COMPLETED" ? styles.statusDone : null]}>{statusLabel(move.status)}</Text>
             </View>
             <Text style={styles.hint}>{move.pickupAddress} → {move.destinationAddress}</Text>
-            <Text style={styles.hint}>{new Date(move.scheduledAt).toLocaleString()} · {move.moveType.replace("_", " ")} · {move.crewRequired} helpers</Text>
+            <Text style={styles.hint}>{formatDateTime(move.scheduledAt)} · {move.moveType.replace("_", " ")} · {move.crewRequired} helpers</Text>
             {move.preferredVehicleType && <Text style={styles.hint}>Requested: {move.preferredVehicleType.replaceAll("_", " ")}</Text>}
             {(move.quotes || []).map((quote) => (
               <View key={quote._id} style={styles.quoteCard}>
                 <View style={styles.moveHeader}>
-                  <Text style={styles.quoteAmount}>{money(quote.amount, quote.currency)}</Text>
+                  <Text style={styles.quoteAmount}>{money(quote.amount, quote.currency, formatNumber)}</Text>
                   <Text style={styles.hint}>{quote.crewCount} helpers</Text>
                 </View>
                 <Text style={styles.cardTitle}>{quote.agencyId?.name || "Moving agency"}</Text>
-                <Text style={styles.hint}>{quote.vehicleId?.vehicleType?.replaceAll("_", " ")} · {quote.vehicleId?.make} {quote.vehicleId?.model} · {quote.vehicleId?.capacityKg?.toLocaleString()} kg / {quote.vehicleId?.volumeM3} m³</Text>
+                <Text style={styles.hint}>{quote.vehicleId?.vehicleType?.replaceAll("_", " ")} · {quote.vehicleId?.make} {quote.vehicleId?.model} · {quote.vehicleId?.capacityKg != null ? formatNumber(quote.vehicleId.capacityKg) : ""} kg / {quote.vehicleId?.volumeM3} m³</Text>
                 {quote.message ? <Text style={styles.hint}>{quote.message}</Text> : null}
-                <Text style={styles.hint}>Valid until {new Date(quote.validUntil).toLocaleString()}</Text>
+                <Text style={styles.hint}>Valid until {formatDateTime(quote.validUntil)}</Text>
                 {move.status === "OPEN" || move.status === "QUOTED" ? (
                   <TouchableOpacity disabled={working || quote.status !== "PROPOSED"} onPress={() => void acceptQuote(move, quote._id)} style={[styles.acceptButton, working && styles.disabled]}>
                     <Text style={styles.acceptText}>{quote.status === "PROPOSED" ? "Choose this quote" : quote.status}</Text>

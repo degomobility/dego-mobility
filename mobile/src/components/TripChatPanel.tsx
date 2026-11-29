@@ -2,12 +2,15 @@ import React, { useState } from "react";
 import {
   FlatList,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
 } from "react-native";
+import {
+  AppText as Text,
+  AppTextInput as TextInput,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "./ThemedNative";
 import { ChatMessage, useTripChat } from "../services/phoenixChat";
+import { usePreferences } from "../preferences";
 
 const colors = {
   background: "#0e1519",
@@ -26,15 +29,13 @@ function MessageRow({
   message: ChatMessage;
   ownMessage: boolean;
 }) {
+  const { formatTime } = usePreferences();
   return (
     <View style={[styles.messageRow, ownMessage && styles.ownMessageRow]}>
       <View style={[styles.bubble, ownMessage && styles.ownBubble]}>
         <Text style={styles.messageText}>{message.body}</Text>
         <Text style={styles.messageTime}>
-          {new Date(message.timestamp).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          {formatTime(message.timestamp)}
         </Text>
       </View>
     </View>

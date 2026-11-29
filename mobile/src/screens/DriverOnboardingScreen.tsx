@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
 } from "react-native";
+import {
+  AppActivityIndicator as ActivityIndicator,
+  AppScrollView as ScrollView,
+  AppText as Text,
+  AppTextInput as TextInput,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "../components/ThemedNative";
 import { AuthUser, DriverOnboarding, OnboardingDocumentKind, VehicleCategory, getDriverOnboarding, saveDriverOnboardingDraft, submitDriverOnboarding, uploadDriverOnboardingFile } from "../api";
 
 type Draft = Pick<DriverOnboarding, "personalInfo" | "address" | "vehicleInfo" | "documents">;
