@@ -21,7 +21,10 @@ import {
   AppTextInput as TextInput,
 } from "../components/ThemedNative";
 import { LocalizedAlert as Alert, usePreferences } from "../preferences";
-import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
+import {
+  OpenStreetMapView,
+  OSMMapMarker,
+} from "../components/OpenStreetMapView";
 import * as Location from "expo-location";
 import {
   connectSocket,
@@ -85,83 +88,61 @@ function MapSurface({
   theme: "dark" | "light";
 }) {
   const { translate } = usePreferences();
-  const mapRef = useRef<MapView>(null);
+  const [recenterKey, setRecenterKey] = useState(0);
   const mapCenter = pickup || destination || DEFAULT_PICKUP;
+  const markers: OSMMapMarker[] = [];
+  if (pickup) {
+    markers.push({
+      id: "pickup",
+      coordinate: pickup,
+      title: translate("Pickup"),
+      color: colors.blue,
+    });
+  }
+  if (destination) {
+    markers.push({
+      id: "destination",
+      coordinate: destination,
+      title: translate("Destination"),
+      color: "#25bd76",
+    });
+  }
+  nearbyDrivers.forEach((driver) => {
+    const [longitude, latitude] = driver.location.coordinates;
+    markers.push({
+      id: driver.driverId,
+      coordinate: { latitude, longitude },
+      title: driver.name || "DEGO driver",
+      description: driver.category
+        ? translate(driver.category)
+        : translate("Available nearby"),
+      color: "#00d4ed",
+      icon: "car",
+    });
+  });
+  if (assignedDriverLocation) {
+    markers.push({
+      id: "assigned-driver",
+      coordinate: assignedDriverLocation,
+      title: translate("Your assigned driver"),
+      color: "#9b59ff",
+    });
+  }
   return (
     <View style={fullScreen ? styles.fullScreenMap : styles.mapContainer}>
-      <MapView
-        ref={mapRef}
-        userInterfaceStyle={theme}
+      <OpenStreetMapView
+        center={mapCenter}
+        markers={markers}
+        route={route}
+        theme={theme}
+        onPress={onMapPress}
+        recenterKey={recenterKey}
         style={fullScreen ? styles.fullScreenMap : styles.map}
-        region={{
-          latitude: mapCenter.latitude,
-          longitude: mapCenter.longitude,
-          latitudeDelta: 0.035,
-          longitudeDelta: 0.035,
-        }}
-        onPress={
-          onMapPress
-            ? (event) => onMapPress(event.nativeEvent.coordinate)
-            : undefined
-        }
-      >
-        <UrlTile
-          urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maximumZ={19}
-          flipY={false}
-        />
-        {pickup && (
-          <Marker
-            coordinate={pickup}
-            pinColor={colors.blue}
-            title={translate("Pickup")}
-          />
-        )}
-        {destination && (
-          <Marker
-            coordinate={destination}
-            pinColor="#25bd76"
-            title={translate("Destination")}
-          />
-        )}
-        {nearbyDrivers.map((driver) => {
-          const [longitude, latitude] = driver.location.coordinates;
-          return (
-            <Marker
-              key={driver.driverId}
-              coordinate={{ latitude, longitude }}
-              title={driver.name || "DEGO driver"}
-              description={
-                driver.category
-                  ? translate(driver.category)
-                  : translate("Available nearby")
-              }
-            >
-              <View style={styles.nearbyVehicleMarker}>
-                <Text style={styles.nearbyVehicleIcon}>🚗</Text>
-              </View>
-            </Marker>
-          );
-        })}
-        {assignedDriverLocation && (
-          <Marker
-            coordinate={assignedDriverLocation}
-            pinColor="#9b59ff"
-            title={translate("Your assigned driver")}
-          />
-        )}
-        {route.length > 1 && (
-          <Polyline
-            coordinates={route}
-            strokeColor={colors.blue}
-            strokeWidth={4}
-          />
-        )}
-      </MapView>
+      />
       <View style={styles.mapLabel}>
         <Text style={styles.mapLabelText}>© OpenStreetMap contributors</Text>
       </View>
-      <TouchableOpacity style={styles.locationButton} accessibilityLabel="Center map on pickup" onPress={() => mapRef.current?.animateToRegion({ ...mapCenter, latitudeDelta: 0.035, longitudeDelta: 0.035 })}>
+      <TouchableOpacity style={styles.locationButton} accessibilityLabel="Center map on pickup" onPress={() => setRecenterKey((value) => value + 1)}>
         <Text style={styles.locationIcon}>⌖</Text>
       </TouchableOpacity>
     </View>

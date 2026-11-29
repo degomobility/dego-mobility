@@ -7,6 +7,7 @@ import {
   DriverVerificationStatus,
 } from "../src/constants/onboardingStatus";
 import { DriverApprovalStatus } from "../src/constants/tripStatus";
+import { VehicleCategory, VehicleStatus } from "../src/constants/vehicleCategory";
 import { User } from "../src/modules/users/user.model";
 import { Driver } from "../src/modules/drivers/driver.model";
 import { Vehicle } from "../src/modules/vehicles/vehicle.model";
@@ -156,6 +157,67 @@ describe("Driver Onboarding Routes", () => {
         .set("Authorization", `Bearer ${driverAccessToken}`)
         .send({ onlineStatus: "ONLINE" });
       expect(res.status).toBe(403);
+    });
+
+    it("recovers a missing driver vehicle pointer from an active vehicle assignment", async () => {
+      const driver = await Driver.findOne({ userId: driverUserId });
+      expect(driver).toBeDefined();
+      driver!.approvalStatus = DriverApprovalStatus.APPROVED;
+      driver!.activeVehicleId = undefined;
+      await driver!.save();
+
+      const vehicle = await Vehicle.create({
+        driverId: driver!._id,
+        registrationNumber: "TEST-ASSIGNED-001",
+        vin: "TEST-ASSIGNED-VIN-001",
+        make: "Test",
+        model: "Assigned Vehicle",
+        year: 2024,
+        color: "Blue",
+        category: VehicleCategory.STANDARD,
+        status: VehicleStatus.ACTIVE,
+      });
+
+      const response = await request(app)
+        .patch("/api/v1/drivers/me/status")
+        .set("Authorization", `Bearer ${driverAccessToken}`)
+        .send({ onlineStatus: "ONLINE" });
+
+      expect(response.status).toBe(200);
+      const updatedDriver = await Driver.findById(driver!._id);
+      expect(updatedDriver?.activeVehicleId?.toString()).toBe(
+        vehicle._id.toString(),
+      );
+      expect(updatedDriver?.onlineStatus).toBe("ONLINE");
+    });
+
+    it("does not accept an active vehicle that is not assigned to the driver", async () => {
+      const driver = await Driver.findOne({ userId: driverUserId });
+      expect(driver).toBeDefined();
+      driver!.approvalStatus = DriverApprovalStatus.APPROVED;
+
+      const vehicle = await Vehicle.create({
+        registrationNumber: "TEST-UNASSIGNED-001",
+        vin: "TEST-UNASSIGNED-VIN-001",
+        make: "Test",
+        model: "Unassigned Vehicle",
+        year: 2024,
+        color: "Blue",
+        category: VehicleCategory.STANDARD,
+        status: VehicleStatus.ACTIVE,
+      });
+      driver!.activeVehicleId = vehicle._id;
+      await driver!.save();
+
+      const response = await request(app)
+        .patch("/api/v1/drivers/me/status")
+        .set("Authorization", `Bearer ${driverAccessToken}`)
+        .send({ onlineStatus: "ONLINE" });
+
+      expect(response.status).toBe(403);
+      expect(response.body.message).toBe(
+        "An active vehicle must be assigned before going online.",
+      );
     });
   });
 

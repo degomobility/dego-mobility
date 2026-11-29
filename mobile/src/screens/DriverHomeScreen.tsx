@@ -13,7 +13,10 @@ import {
   AppScrollView as ScrollView,
 } from "../components/ThemedNative";
 import { LocalizedAlert as Alert, usePreferences } from "../preferences";
-import MapView, { Marker, Polyline, UrlTile } from "react-native-maps";
+import {
+  OpenStreetMapView,
+  OSMMapMarker,
+} from "../components/OpenStreetMapView";
 import * as Location from "expo-location";
 import {
   connectSocket,
@@ -60,39 +63,32 @@ function DriverMap({
   }, [location?.latitude, location?.longitude, pickup?.latitude, pickup?.longitude]);
   const center = location ||
     pickup || { latitude: -1.6585, longitude: 29.2205 };
+  const markers: OSMMapMarker[] = [];
+  if (location) {
+    markers.push({
+      id: "driver-location",
+      coordinate: location,
+      title: translate("Your location"),
+      color: "#00d4ed",
+    });
+  }
+  if (pickup) {
+    markers.push({
+      id: "pickup",
+      coordinate: pickup,
+      title: translate("Pickup"),
+      color: "#25bd76",
+    });
+  }
   return (
     <View style={styles.driverMapContainer}>
-      <MapView
-        userInterfaceStyle={theme}
+      <OpenStreetMapView
+        center={center}
+        markers={markers}
+        route={route}
+        theme={theme}
         style={styles.driverMap}
-        region={{
-          latitude: center.latitude,
-          longitude: center.longitude,
-          latitudeDelta: 0.035,
-          longitudeDelta: 0.035,
-        }}
-      >
-        <UrlTile
-          urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maximumZ={19}
-          flipY={false}
-        />
-        {location && (
-          <Marker
-            coordinate={location}
-            pinColor="#00d4ed"
-            title={translate("Your location")}
-          />
-        )}
-        {pickup && (
-          <Marker
-            coordinate={pickup}
-            pinColor="#25bd76"
-            title={translate("Pickup")}
-          />
-        )}
-        {route.length > 1 && <Polyline coordinates={route} strokeColor="#00d4ed" strokeWidth={5} />}
-      </MapView>
+      />
       <View style={styles.driverMapTitle}>
         <Text style={styles.driverMapKicker}>© OpenStreetMap contributors</Text>
         <Text style={styles.driverMapName}>

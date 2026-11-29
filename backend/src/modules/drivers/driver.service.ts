@@ -81,15 +81,23 @@ export class DriverService {
       throw { statusCode: 403, message: "Your driver account must be approved before going online." };
     }
     if (data.onlineStatus === DriverOnlineStatus.ONLINE) {
-      const vehicle = driver.activeVehicleId
+      let vehicle = driver.activeVehicleId
         ? await Vehicle.findOne({
             _id: driver.activeVehicleId,
+            driverId: driver._id,
             status: "ACTIVE",
           })
         : null;
       if (!vehicle) {
+        vehicle = await Vehicle.findOne({
+          driverId: driver._id,
+          status: "ACTIVE",
+        });
+      }
+      if (!vehicle) {
         throw { statusCode: 403, message: "An active vehicle must be assigned before going online." };
       }
+      driver.activeVehicleId = vehicle._id;
     }
 
     if (data.onlineStatus !== undefined) {

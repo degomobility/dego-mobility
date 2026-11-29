@@ -60,6 +60,13 @@ change; a JavaScript reload cannot add native modules to an already-installed
 app. For iOS, run `npx expo run:ios` on macOS, or create/install the EAS
 development build with `eas build --profile development --platform ios`.
 
+Customer and driver maps use Leaflet in a WebView with OpenStreetMap tiles, so
+they do not require a Google Maps API key. Map tiles and the Leaflet assets
+require an internet connection. Keep visible OpenStreetMap attribution and
+identify the app in map requests. The WebView uses its normal cache behavior;
+do not disable tile caching. Follow the public tile server's usage policy; it
+is not an offline map service or a guaranteed production tile provider.
+
 ---
 
 ## 🧪 Automated Testing

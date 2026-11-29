@@ -749,7 +749,7 @@ export default function HomePage() {
                   </Link>
                   <Link
                     className="inline-flex items-center gap-3.5 rounded-xl bg-surface-container-lowest px-6 py-3.5 shadow-lg transition-colors hover:bg-surface-container-high"
-                    href="https://play.google.com/apps/internaltest/4701650834241456260"
+                    href="https://play.google.com/store/apps/details?id=com.dego.degomobility"
                   >
                     <Play
                       className="fill-current text-secondary"
