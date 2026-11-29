@@ -1,184 +1,400 @@
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StatusBar,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+  Image,
 } from "react-native";
+import {
+  AppActivityIndicator as ActivityIndicator,
+  AppScrollView as ScrollView,
+  AppText as Text,
+  AppTextInput as TextInput,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "../components/ThemedNative";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { register, login, AuthUser } from "../api";
+import {
+  register,
+  login,
+  verifyEmail,
+  resendEmailVerification,
+  requestPasswordReset,
+  resetPassword,
+  AuthUser,
+} from "../api";
+import { usePreferences } from "../preferences";
 
 interface AuthScreenProps {
   onAuthenticated: (user: AuthUser) => void;
+  onOpenPreferences: () => void;
 }
 
-export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({
+  onAuthenticated,
+  onOpenPreferences,
+}: AuthScreenProps) {
+  const { theme } = usePreferences();
   const [isRegistering, setIsRegistering] = useState(false);
   const [role, setRole] = useState<"CUSTOMER" | "DRIVER">("CUSTOMER");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [flow, setFlow] = useState<
+    "AUTH" | "VERIFY_EMAIL" | "RESET_REQUEST" | "RESET_CONFIRM"
+  >("AUTH");
+  const [notice, setNotice] = useState("");
+  const [canResendVerification, setCanResendVerification] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function submit() {
     setError("");
+    setNotice("");
     setLoading(true);
     try {
-      const user = isRegistering
-        ? await register({ name, email, phone, password, role })
-        : await login(email, password);
-      onAuthenticated(user);
+      if (flow === "AUTH") {
+        if (isRegistering) {
+          const result = await register({ name, email, phone, password, role });
+          if (result.requiresEmailVerification) {
+            setPendingEmail(email.trim().toLowerCase());
+            setCode("");
+            setFlow("VERIFY_EMAIL");
+            setIsRegistering(false);
+            setNotice("Enter the 6-digit code we sent to your email.");
+          } else {
+            onAuthenticated(result.user);
+          }
+        } else {
+          onAuthenticated(await login(email, password));
+        }
+      } else if (flow === "VERIFY_EMAIL") {
+        onAuthenticated(await verifyEmail(pendingEmail, code));
+      } else if (flow === "RESET_REQUEST") {
+        const requestedEmail = pendingEmail.trim().toLowerCase();
+        await requestPasswordReset(requestedEmail);
+        setPendingEmail(requestedEmail);
+        setFlow("RESET_CONFIRM");
+        setNotice("If the account exists, a reset code has been emailed.");
+      } else {
+        await resetPassword(pendingEmail, code, password);
+        setFlow("AUTH");
+        setPassword("");
+        setCode("");
+        setNotice("Password reset. Sign in with your new password.");
+      }
+      setCanResendVerification(false);
     } catch (requestError) {
-      setError(
+      const message =
         requestError instanceof Error
           ? requestError.message
-          : "Authentication failed",
+          : "Authentication failed";
+      setError(
+        message,
+      );
+      setCanResendVerification(
+        flow === "AUTH" && !isRegistering && message.toLowerCase().includes("verify your email"),
       );
     } finally {
       setLoading(false);
     }
   }
 
-  return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#0e1519" }}><StatusBar barStyle="light-content"/><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS === "ios" ? "padding" : undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.screen}>
-      <View style={styles.topBar}>
-        <View style={styles.brandMark}>
-          <Text style={styles.brandMarkText}>2</Text>
-        </View>
-        <View style={styles.brandCopy}>
-          <Text style={styles.logo}>DEGO</Text>
-          <Text style={styles.brandLine}>Precision Urban Mobility</Text>
-        </View>
-        <View style={styles.onlinePill}>
-          <View style={styles.onlineDot} />
-          <Text style={styles.onlineText}>FASTPATH</Text>
-        </View>
-      </View>
-      <View style={styles.hero}>
-        <Text style={styles.heroKicker}>⚡ INSTANT DISPATCH SYSTEM</Text>
-        <Text style={styles.heroTitle}>Where to next?</Text>
-        <Text style={styles.heroCopy}>
-          Tap into lightning-fast urban pickups across 180+ transit zones.
-        </Text>
-      </View>
-      <View style={[styles.roleRow, {backgroundColor: "#1c2429", padding: 6, borderRadius: 14, marginBottom: 24}]}>
-        <RoleButton label="Rider" active={role === "CUSTOMER"} onPress={() => setRole("CUSTOMER")} />
-        <RoleButton label="Driver Partner" active={role === "DRIVER"} onPress={() => setRole("DRIVER")} />
-      </View>
-      <View style={styles.panel}>
-        <Text style={styles.kicker}>
-          {isRegistering ? "CREATE YOUR ACCOUNT" : "WELCOME BACK"}
-        </Text>
-        <Text style={styles.title}>
-          {isRegistering ? "Start moving" : "Sign in to DEGO"}
-        </Text>
-        <Text style={styles.subtitle}>
-          {isRegistering
-            ? "Choose how you will use DEGO."
-            : role === "DRIVER" ? "Sign in to your driver account." : "Your next ride starts here."}
-        </Text>
-        {isRegistering && (
-          <>
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-              placeholder="Full name"
-              placeholderTextColor="#718198"
-              accessibilityLabel="Full name" autoCapitalize="words"
-            />
-            <TextInput
-              style={styles.input}
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="Phone number"
-              placeholderTextColor="#718198"
-              accessibilityLabel="Phone number" keyboardType="phone-pad"
-            />
-          </>
-        )}
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Email address"
-          placeholderTextColor="#718198"
-          autoCapitalize="none"
-          accessibilityLabel="Email address" keyboardType="email-address"
-        />
-        <TextInput
-          style={styles.input}
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Password"
-          placeholderTextColor="#718198"
-          accessibilityLabel="Password" secureTextEntry
-        />
-        {!!error && <Text style={styles.error}>{error}</Text>}
-        <View style={styles.secureLine}>
-          <Text style={styles.secureText}>♢ Secure account sign-in</Text>
+  async function resendVerificationCode() {
+    setError("");
+    setLoading(true);
+    try {
+      await resendEmailVerification(pendingEmail || email.trim().toLowerCase());
+      setNotice("If verification is needed, a new code has been emailed.");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Unable to resend the code");
+    } finally {
+      setLoading(false);
+    }
+  }
 
-        </View>
-        <TouchableOpacity
-          style={styles.submit}
-          onPress={submit}
-          disabled={loading}
+  function showPasswordReset() {
+    setError("");
+    setNotice("");
+    setPendingEmail(email.trim().toLowerCase());
+    setFlow("RESET_REQUEST");
+  }
+
+  function returnToSignIn() {
+    setError("");
+    setNotice("");
+    setCode("");
+    setFlow("AUTH");
+    setIsRegistering(false);
+  }
+
+  return (
+    <SafeAreaView
+      style={{
+        flex: 1,
+        backgroundColor: theme === "dark" ? "#0e1519" : "#f4f7f8",
+      }}
+    >
+      <StatusBar barStyle={theme === "dark" ? "light-content" : "dark-content"} />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.screen}
         >
-          <Text style={styles.submitText}>
-            {loading
-              ? "PLEASE WAIT..."
-              : isRegistering
-                ? "Create account"
-                : "Continue with Email"}
-          </Text>
-          {loading && <ActivityIndicator color="#fff" />}
-        </TouchableOpacity>
-        <View style={styles.socialDivider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.socialDividerText}>social login coming later</Text>
-          <View style={styles.dividerLine} />
-        </View>
-        <View style={styles.socialRow}>
-          {[["A", "Apple"], ["G", "Google"], ["f", "Facebook"]].map(([icon, label]) => (
+          <View style={styles.topBar}>
+            <View style={styles.brandMark}>
+              {/* <Text style={styles.brandMarkText}>2</Text> */}
+              <Image
+                source={{
+                  uri: "https://res.cloudinary.com/le0ehnzr/image/upload/v1794987054/icon.png",
+                }}
+                style={styles.logo2}
+              />
+            </View>
+            <View style={styles.brandCopy}>
+              <Text style={styles.logo}>DEGO</Text>
+              <Text style={styles.brandLine}>Precision Urban Mobility</Text>
+            </View>
+            <View style={styles.onlinePill}>
+              <View style={styles.onlineDot} />
+              <Text style={styles.onlineText}>FASTPATH</Text>
+            </View>
             <TouchableOpacity
-              key={label}
-              accessibilityLabel={`${label} sign in coming soon`}
-              accessibilityState={{ disabled: true }}
-              disabled
-              style={styles.socialButton}
+              style={styles.preferencesButton}
+              accessibilityRole="button"
+              accessibilityLabel="App preferences"
+              onPress={onOpenPreferences}
             >
-              <Text style={styles.socialIcon}>{icon}</Text>
-              <Text style={styles.socialLabel}>{label}</Text>
+              <Text style={styles.preferencesButtonText}>Aa</Text>
             </TouchableOpacity>
-          ))}
-        </View>
-        <TouchableOpacity
-          style={styles.switch}
-          onPress={() => {
-            setIsRegistering(!isRegistering);
-            setError("");
-          }}
-        >
-          <Text style={styles.switchText}>
-            {isRegistering
-              ? "Already have an account? Sign in"
-              : "New to DEGO? Create an account"}
-          </Text>
-        </TouchableOpacity>
-        <Text style={styles.legal}>
-          By signing up or logging in, you agree to the DEGO Terms of Service and
-          acknowledge our Privacy Policy.
-        </Text>
-      </View>
-    </ScrollView></KeyboardAvoidingView></SafeAreaView>);
+          </View>
+          <View style={styles.hero}>
+            <Text style={styles.heroKicker}>⚡ INSTANT DISPATCH SYSTEM</Text>
+            <Text style={styles.heroTitle}>Where to next?</Text>
+            <Text style={styles.heroCopy}>
+              Tap into lightning-fast urban pickups across 180+ transit zones.
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.roleRow,
+              {
+                backgroundColor: "#1c2429",
+                padding: 6,
+                borderRadius: 14,
+                marginBottom: 24,
+              },
+            ]}
+          >
+            <RoleButton
+              label="Rider"
+              active={role === "CUSTOMER"}
+              onPress={() => setRole("CUSTOMER")}
+            />
+            <RoleButton
+              label="Driver Partner"
+              active={role === "DRIVER"}
+              onPress={() => setRole("DRIVER")}
+            />
+          </View>
+          <View style={styles.panel}>
+            <Text style={styles.kicker}>
+              {flow === "VERIFY_EMAIL"
+                ? "VERIFY YOUR EMAIL"
+                : flow === "RESET_REQUEST" || flow === "RESET_CONFIRM"
+                  ? "ACCOUNT RECOVERY"
+                  : isRegistering
+                    ? "CREATE YOUR ACCOUNT"
+                    : "WELCOME BACK"}
+            </Text>
+            <Text style={styles.title}>
+              {flow === "VERIFY_EMAIL"
+                ? "Confirm your email"
+                : flow === "RESET_REQUEST"
+                  ? "Reset your password"
+                  : flow === "RESET_CONFIRM"
+                    ? "Choose a new password"
+                    : isRegistering
+                      ? "Start moving"
+                      : "Sign in to DEGO"}
+            </Text>
+            <Text style={styles.subtitle}>
+              {flow === "VERIFY_EMAIL"
+                ? `A 6-digit verification code was sent to ${pendingEmail}.`
+                : flow === "RESET_REQUEST"
+                  ? "Enter the email address on your DEGO account."
+                  : flow === "RESET_CONFIRM"
+                    ? `Enter the code sent to ${pendingEmail} and your new password.`
+                    : isRegistering
+                      ? "Choose how you will use DEGO."
+                      : role === "DRIVER"
+                        ? "Sign in to your driver account."
+                        : "Your next ride starts here."}
+            </Text>
+            {flow === "AUTH" && isRegistering && (
+              <>
+                <TextInput
+                  style={styles.input}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Full name"
+                  placeholderTextColor="#718198"
+                  accessibilityLabel="Full name"
+                  autoCapitalize="words"
+                />
+                <TextInput
+                  style={styles.input}
+                  value={phone}
+                  onChangeText={setPhone}
+                  placeholder="Phone number"
+                  placeholderTextColor="#718198"
+                  accessibilityLabel="Phone number"
+                  keyboardType="phone-pad"
+                />
+              </>
+            )}
+            {(flow === "AUTH" || flow === "RESET_REQUEST") && (
+              <TextInput
+                style={styles.input}
+                value={flow === "AUTH" ? email : pendingEmail}
+                onChangeText={flow === "AUTH" ? setEmail : setPendingEmail}
+                placeholder="Email address"
+                placeholderTextColor="#718198"
+                autoCapitalize="none"
+                accessibilityLabel="Email address"
+                keyboardType="email-address"
+              />
+            )}
+            {(flow === "VERIFY_EMAIL" || flow === "RESET_CONFIRM") && (
+              <View style={[styles.input, styles.readOnlyEmail]}>
+                <Text style={styles.readOnlyEmailText}>{pendingEmail}</Text>
+              </View>
+            )}
+            {(flow === "AUTH" || flow === "RESET_CONFIRM") && (
+              <TextInput
+                style={styles.input}
+                value={password}
+                onChangeText={setPassword}
+                placeholder={flow === "RESET_CONFIRM" ? "New password" : "Password"}
+                placeholderTextColor="#718198"
+                accessibilityLabel={flow === "RESET_CONFIRM" ? "New password" : "Password"}
+                secureTextEntry
+              />
+            )}
+            {(flow === "VERIFY_EMAIL" || flow === "RESET_CONFIRM") && (
+              <TextInput
+                style={styles.input}
+                value={code}
+                onChangeText={setCode}
+                placeholder="6-digit code"
+                placeholderTextColor="#718198"
+                accessibilityLabel="6-digit email code"
+                keyboardType="number-pad"
+                maxLength={6}
+              />
+            )}
+            {!!error && <Text style={styles.error}>{error}</Text>}
+            {!!notice && <Text style={styles.notice}>{notice}</Text>}
+            <View style={styles.secureLine}>
+              <Text style={styles.secureText}>♢ Secure account sign-in</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.submit}
+              onPress={submit}
+              disabled={loading}
+            >
+              <Text style={styles.submitText}>
+                {loading
+                  ? "PLEASE WAIT..."
+                  : flow === "VERIFY_EMAIL"
+                    ? "Verify email"
+                    : flow === "RESET_REQUEST"
+                      ? "Send reset code"
+                      : flow === "RESET_CONFIRM"
+                        ? "Reset password"
+                        : isRegistering
+                          ? "Create account"
+                          : "Continue with Email"}
+              </Text>
+              {loading && <ActivityIndicator color="#fff" />}
+            </TouchableOpacity>
+            <View style={styles.socialDivider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.socialDividerText}>
+                social login coming later
+              </Text>
+              <View style={styles.dividerLine} />
+            </View>
+            <View style={styles.socialRow}>
+              {[
+                ["A", "Apple"],
+                ["G", "Google"],
+                ["f", "Facebook"],
+              ].map(([icon, label]) => (
+                <TouchableOpacity
+                  key={label}
+                  accessibilityLabel={`${label} sign in coming soon`}
+                  accessibilityState={{ disabled: true }}
+                  disabled
+                  style={styles.socialButton}
+                >
+                  <Text style={styles.socialIcon}>{icon}</Text>
+                  <Text style={styles.socialLabel}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {flow === "AUTH" && !isRegistering && (
+              <TouchableOpacity style={styles.switch} onPress={showPasswordReset}>
+                <Text style={styles.switchText}>Forgot password?</Text>
+              </TouchableOpacity>
+            )}
+            {canResendVerification && (
+              <TouchableOpacity style={styles.switch} onPress={resendVerificationCode} disabled={loading}>
+                <Text style={styles.switchText}>Resend verification code</Text>
+              </TouchableOpacity>
+            )}
+            {flow === "VERIFY_EMAIL" && (
+              <TouchableOpacity style={styles.switch} onPress={resendVerificationCode} disabled={loading}>
+                <Text style={styles.switchText}>Resend verification code</Text>
+              </TouchableOpacity>
+            )}
+            {flow === "AUTH" ? (
+              <TouchableOpacity
+                style={styles.switch}
+                onPress={() => {
+                  setIsRegistering(!isRegistering);
+                  setError("");
+                  setNotice("");
+                  setCanResendVerification(false);
+                }}
+              >
+                <Text style={styles.switchText}>
+                  {isRegistering
+                    ? "Already have an account? Sign in"
+                    : "New to DEGO? Create an account"}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={styles.switch} onPress={returnToSignIn}>
+                <Text style={styles.switchText}>Back to sign in</Text>
+              </TouchableOpacity>
+            )}
+            <Text style={styles.legal}>
+              By signing up or logging in, you agree to the DEGO Terms of
+              Service and acknowledge our Privacy Policy.
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
 }
 
 function RoleButton({
@@ -218,7 +434,7 @@ const styles = StyleSheet.create({
   brandMark: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 100,
     backgroundColor: "#00d4ed",
     alignItems: "center",
     justifyContent: "center",
@@ -226,6 +442,7 @@ const styles = StyleSheet.create({
   brandMarkText: { color: "#071015", fontSize: 25, fontWeight: "900" },
   brandCopy: { marginLeft: 9 },
   logo: { color: "#e9f2f5", fontSize: 19, fontWeight: "800" },
+  logo2: { width: "40", height: 40, resizeMode: "contain", borderRadius: 100, backgroundColor: "#00d4ed" },
   brandLine: {
     color: "#92a1a9",
     fontSize: 8,
@@ -234,7 +451,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   onlinePill: {
-    marginLeft: "auto",
+    marginLeft: 8,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#182229",
@@ -242,6 +459,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
+  preferencesButton: {
+    marginLeft: "auto",
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: "#34434a",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#171e22",
+  },
+  preferencesButtonText: { color: "#00d4ed", fontSize: 13, fontWeight: "900" },
   onlineDot: {
     width: 7,
     height: 7,
@@ -322,6 +551,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   error: { color: "#ff7b86", fontSize: 12, lineHeight: 17, marginBottom: 8 },
+  notice: { color: "#39e6b0", fontSize: 12, lineHeight: 17, marginBottom: 8 },
+  readOnlyEmail: { justifyContent: "center" },
+  readOnlyEmailText: { color: "#a9b9be", fontSize: 14 },
   secureLine: {
     flexDirection: "row",
     justifyContent: "space-between",
