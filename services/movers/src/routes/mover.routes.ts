@@ -141,6 +141,37 @@ async function updateReservation(vehicleId: unknown, moveId: unknown, status: st
   if (result.matchedCount !== 1) fail(409, "The assigned vehicle reservation could not be updated.");
 }
 
+router.post("/account/deletion-check", customerRole, endpoint(async (req, res) => {
+  const activeMove = await MoverRequestModel.exists({
+    customerUserId: req.actor!.id,
+    status: { $in: ["OPEN", "QUOTED", "ASSIGNED", "IN_PROGRESS"] },
+  });
+  if (activeMove) fail(409, "Complete or cancel active moving requests before deleting your account.");
+  res.json({ success: true });
+}));
+
+router.delete("/account/data", customerRole, endpoint(async (req, res) => {
+  const deletedUserId = `deleted:${req.actor!.id}`;
+  await MoverRequestModel.updateMany(
+    { customerUserId: req.actor!.id },
+    {
+      $set: {
+        customerUserId: deletedUserId,
+        customerName: "Deleted user",
+        customerPhone: "",
+        pickupAddress: "Removed",
+        pickupCity: "Removed",
+        destinationAddress: "Removed",
+        destinationCity: "Removed",
+        inventoryNotes: "",
+        statusNote: "",
+        review: "",
+      },
+    },
+  );
+  res.json({ success: true });
+}));
+
 router.post("/agencies/applications", partnerRole, endpoint(async (req, res) => {
   const body = bodyOf(req);
   const agency = await MoverAgencyModel.findOneAndUpdate(

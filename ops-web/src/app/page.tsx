@@ -936,7 +936,7 @@ export default function HomePage() {
               </p>
               <Link
                 className="transition-colors hover:text-on-surface"
-                href="#legal"
+                href="/privacy-policy"
               >
                 Privacy Policy
               </Link>

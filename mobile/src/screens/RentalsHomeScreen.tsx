@@ -1,18 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
 import {
-  ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
 } from "react-native";
+import {
+  AppActivityIndicator as ActivityIndicator,
+  AppScrollView as ScrollView,
+  AppText as Text,
+  AppTextInput as TextInput,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "../components/ThemedNative";
+import { LocalizedAlert as Alert } from "../preferences";
+import { usePreferences } from "../preferences";
 import {
   createRentalBooking,
   cancelRentalBooking,
@@ -65,11 +68,16 @@ function bookingDate(date: string, time: string) {
   return result.toISOString();
 }
 
-function money(amount: number, currency: string) {
-  return `${currency} ${amount.toLocaleString()}`;
+function money(
+  amount: number,
+  currency: string,
+  formatNumber: (value: number) => string,
+) {
+  return `${currency} ${formatNumber(amount)}`;
 }
 
 export function RentalsHomeScreen() {
+  const { formatNumber, formatDateTime } = usePreferences();
   const initialStart = useMemo(() => {
     const date = new Date();
     date.setDate(date.getDate() + 1);
@@ -338,7 +346,7 @@ export function RentalsHomeScreen() {
                   </View>
                   <Text style={styles.muted}>{vehicle.city} · {vehicle.seats} seats · {vehicle.transmission.toLowerCase()}</Text>
                   <Text style={styles.agencyName}>{vehicle.agency.name}</Text>
-                  <Text style={styles.price}>{money(vehicle.rate.dailyRate, vehicle.rate.currency)} <Text style={styles.priceSuffix}>/ day</Text></Text>
+                  <Text style={styles.price}>{money(vehicle.rate.dailyRate, vehicle.rate.currency, formatNumber)} <Text style={styles.priceSuffix}>/ day</Text></Text>
                 </View>
               </TouchableOpacity>
             ))}
@@ -357,7 +365,7 @@ export function RentalsHomeScreen() {
                   {(["SELF_DRIVE", "WITH_DRIVER"] as const).map((option) => (
                     <TouchableOpacity key={option} onPress={() => { setDriverOption(option); setQuote(null); }} style={[styles.optionButton, driverOption === option && styles.optionSelected]}>
                       <Text style={[styles.optionTitle, driverOption === option && styles.optionTitleSelected]}>{option === "SELF_DRIVE" ? "I'll drive" : "With a driver"}</Text>
-                      <Text style={styles.optionDetail}>{option === "SELF_DRIVE" ? "Verified licence required" : `+${money(selectedVehicle.rate.chauffeurDailyRate, selectedVehicle.rate.currency)}/day`}</Text>
+                      <Text style={styles.optionDetail}>{option === "SELF_DRIVE" ? "Verified licence required" : `+${money(selectedVehicle.rate.chauffeurDailyRate, selectedVehicle.rate.currency, formatNumber)}/day`}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -397,10 +405,10 @@ export function RentalsHomeScreen() {
                 {quote && (
                   <View style={styles.quoteBox}>
                     <Text style={styles.quoteHeading}>Quote · {quote.units} {quote.billingUnit.toLowerCase()} unit(s)</Text>
-                    <PriceRow label="Vehicle rental" value={money(quote.rentalAmount, quote.currency)} />
-                    {quote.driverAmount > 0 && <PriceRow label="Chauffeur" value={money(quote.driverAmount, quote.currency)} />}
-                    <PriceRow label="Security deposit" value={money(quote.securityDeposit, quote.currency)} />
-                    <View style={styles.quoteTotal}><Text style={styles.quoteTotalLabel}>Due at pickup</Text><Text style={styles.quoteTotalValue}>{money(quote.totalDue, quote.currency)}</Text></View>
+                    <PriceRow label="Vehicle rental" value={money(quote.rentalAmount, quote.currency, formatNumber)} />
+                    {quote.driverAmount > 0 && <PriceRow label="Chauffeur" value={money(quote.driverAmount, quote.currency, formatNumber)} />}
+                    <PriceRow label="Security deposit" value={money(quote.securityDeposit, quote.currency, formatNumber)} />
+                    <View style={styles.quoteTotal}><Text style={styles.quoteTotalLabel}>Due at pickup</Text><Text style={styles.quoteTotalValue}>{money(quote.totalDue, quote.currency, formatNumber)}</Text></View>
                     <Text style={styles.muted}>Final availability is confirmed by the agency. Cash/manual payment is confirmed by Operations.</Text>
                     <TouchableOpacity disabled={working} onPress={() => void bookVehicle()} style={styles.primaryButton}>
                       <Text style={styles.primaryButtonText}>{working ? "Requesting…" : "Request this rental"}</Text>
@@ -423,8 +431,8 @@ export function RentalsHomeScreen() {
                     <Text style={[styles.statusChip, booking.status === "CONFIRMED" ? styles.statusConfirmed : styles.statusPending]}>{booking.status.replaceAll("_", " ")}</Text>
                   </View>
                   <Text style={styles.muted}>{booking.agencyId.name} · {booking.driverOption === "SELF_DRIVE" ? "Self-drive" : `Chauffeur${booking.driverId ? `: ${booking.driverId.name}` : ""}`}</Text>
-                  <Text style={styles.muted}>{new Date(booking.startAt).toLocaleString()} → {new Date(booking.endAt).toLocaleString()}</Text>
-                  <View style={styles.historyTotal}><Text style={styles.muted}>Total · {booking.paymentStatus}</Text><Text style={styles.price}>{money(booking.totalDue, booking.currency)}</Text></View>
+                  <Text style={styles.muted}>{formatDateTime(booking.startAt)} → {formatDateTime(booking.endAt)}</Text>
+                  <View style={styles.historyTotal}><Text style={styles.muted}>Total · {booking.paymentStatus}</Text><Text style={styles.price}>{money(booking.totalDue, booking.currency, formatNumber)}</Text></View>
                   {booking.status === "PENDING_AGENCY" && booking.paymentStatus === "PENDING" && (
                     <TouchableOpacity disabled={working} onPress={() => confirmCancelBooking(booking)} style={styles.cancelButton}>
                       <Text style={styles.cancelText}>Cancel request</Text>

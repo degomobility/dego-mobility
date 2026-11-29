@@ -99,7 +99,13 @@ export function OpsConsoleShell({ children }: { children: React.ReactNode }) {
     },
   ];
 
-  if (pathname === "/" || pathname === "/rentals/apply" || pathname === "/movers/apply") {
+  if (
+    pathname === "/" ||
+    pathname === "/privacy-policy" ||
+    pathname === "/delete-account" ||
+    pathname === "/rentals/apply" ||
+    pathname === "/movers/apply"
+  ) {
     return <>{children}</>;
   }
 

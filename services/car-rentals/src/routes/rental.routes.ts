@@ -171,6 +171,34 @@ async function audit(req: RentalRequest, action: string, resourceType: string, r
 
 router.use(authenticateRentalUser);
 
+router.post("/account/deletion-check", customerRole, endpoint(async (req, res) => {
+  const activeBooking = await RentalBookingModel.exists({
+    customerId: req.actor!.id,
+    status: { $in: ["PENDING_AGENCY", "CONFIRMED"] },
+    endAt: { $gt: new Date() },
+  });
+  if (activeBooking) fail(409, "Complete or cancel active rental bookings before deleting your account.");
+  res.json({ success: true });
+}));
+
+router.delete("/account/data", customerRole, endpoint(async (req, res) => {
+  const userId = req.actor!.id;
+  await RentalBookingModel.updateMany(
+    { customerId: userId },
+    {
+      $set: { customerId: `deleted:${userId}` },
+      $unset: { customerNote: 1, statusNote: 1 },
+    },
+  );
+
+  const license = await RentalLicenseModel.findOne({ userId }).select("+documentFilename");
+  if (license?.documentFilename) {
+    await removeLicenseDocument(license.documentFilename);
+  }
+  if (license) await RentalLicenseModel.deleteOne({ _id: license._id });
+  res.json({ success: true });
+}));
+
 router.get("/agencies", endpoint(async (_req, res) => {
   const agencies = await RentalAgencyModel.find({ status: "APPROVED" })
     .select("name address description")

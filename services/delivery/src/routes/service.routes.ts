@@ -8,6 +8,7 @@ import { env } from "../config/env";
 const router = Router();
 const customerRole = requireDeliveryRoles("CUSTOMER");
 const driverRole = requireDeliveryRoles("DRIVER");
+const accountOwnerRole = requireDeliveryRoles("CUSTOMER", "DRIVER");
 const operationsRole = requireDeliveryRoles(...DELIVERY_OPERATIONS_ROLES);
 const readOperationsRole = requireDeliveryRoles(...DELIVERY_OPERATIONS_ROLES, "AGENT", "VIEWER");
 
@@ -162,6 +163,62 @@ function estimateFor(body: Record<string, unknown>, pricing: Awaited<ReturnType<
   const weightKg = numberBetween(body.weightKg, "weightKg", 0.1, 100);
   return calculateDeliveryEstimate(pickup, destination, weightKg, pricing);
 }
+
+router.post("/account/deletion-check", accountOwnerRole, endpoint(async (req, res) => {
+  const userId = actor(req)!.id;
+  const activeOrder = await DeliveryOrderModel.exists({
+    $or: [{ customerId: userId }, { driverId: userId }],
+    status: { $in: ["REQUESTED", "ASSIGNED", "PICKED_UP", "IN_TRANSIT"] },
+  });
+  if (activeOrder) fail(409, "Complete or cancel active delivery orders before deleting your account.");
+  res.json({ success: true });
+}));
+
+router.delete("/account/data", accountOwnerRole, endpoint(async (req, res) => {
+  const userId = actor(req)!.id;
+  const deletedUserId = `deleted:${userId}`;
+  const orders = await DeliveryOrderModel.find({
+    $or: [{ customerId: userId }, { driverId: userId }],
+  });
+
+  for (const order of orders) {
+    if (order.customerId === userId) {
+      order.customerId = deletedUserId;
+      order.customerName = "Deleted user";
+      order.customerPhone = "";
+      order.recipientName = "Removed";
+      order.recipientPhone = "";
+      order.pickupAddress = "Removed";
+      order.pickupCoordinates = [0, 0];
+      order.destinationAddress = "Removed";
+      order.destinationCoordinates = [0, 0];
+      order.packageDescription = "";
+      order.notes = "";
+      if (order.rating) order.rating.comment = "";
+    }
+
+    if (order.driverId === userId) {
+      order.driverId = undefined;
+      order.driverProfileId = undefined;
+      order.driverName = "Deleted user";
+      order.driverPhone = "";
+      order.driverLocation = undefined;
+    }
+
+    for (const entry of order.statusHistory) {
+      if (entry.actorId === userId) {
+        entry.actorId = deletedUserId;
+        entry.note = "";
+      }
+    }
+    for (const payment of order.paymentHistory) {
+      if (payment.actorId === userId) payment.actorId = deletedUserId;
+    }
+    await order.save();
+  }
+
+  res.json({ success: true });
+}));
 
 router.post("/pricing/estimate", customerRole, endpoint(async (req, res) => {
   const pricing = await getPricing();

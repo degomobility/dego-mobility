@@ -1,11 +1,13 @@
 import React from "react";
 import {
-  Alert,
   StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
 } from "react-native";
+import {
+  AppText as Text,
+  AppTouchableOpacity as TouchableOpacity,
+  AppView as View,
+} from "../components/ThemedNative";
+import { LocalizedAlert as Alert } from "../preferences";
 import { AuthUser, MapCoordinate, Trip } from "../api";
 
 const palette = {
