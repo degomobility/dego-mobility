@@ -43,3 +43,6 @@ services/car-rentals/uploads/
 
 AGENTS.md
 CLAUDE.md
+
+@dego-mobility__dego-mobility.jks
+eas-upload-certificate.pem
