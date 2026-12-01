@@ -5,8 +5,15 @@ export class EmailService {
   private static transporter: Transporter | undefined;
 
   private static getTransporter(): Transporter {
-    if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_APP_PASSWORD || !env.EMAIL_FROM) {
-      throw new Error("Email delivery is not configured. Set the SMTP environment variables.");
+    if (
+      !env.SMTP_HOST ||
+      !env.SMTP_USER ||
+      !env.SMTP_APP_PASSWORD ||
+      !env.EMAIL_FROM_
+    ) {
+      throw new Error(
+        "Email delivery is not configured. Set the SMTP environment variables.",
+      );
     }
 
     if (!this.transporter) {
@@ -31,7 +38,7 @@ export class EmailService {
     code: string,
   ): Promise<void> {
     await this.getTransporter().sendMail({
-      from: env.EMAIL_FROM,
+      from: env.EMAIL_FROM_,
       to: email,
       subject,
       text: `Your DEGO ${purpose} code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`,
@@ -44,7 +51,7 @@ export class EmailService {
     text: string,
   ): Promise<void> {
     await this.getTransporter().sendMail({
-      from: env.EMAIL_FROM,
+      from: env.EMAIL_FROM_,
       to: email,
       subject,
       text,
