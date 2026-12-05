@@ -142,19 +142,23 @@ Financial, safety, and operational records may be retained in anonymized form
 where required. Review the published privacy policy against actual retention
 periods, service providers, and applicable legal obligations before release.
 
-Configure SMTP **on the backend only**. Never put SMTP credentials in the
-mobile app or `mobile/.env`. For a Google account, enable 2-Step Verification
-and create a Google App Password; do not use the account's normal password.
-Copy `backend/.env.example` to the backend's environment configuration and set:
+Configure email delivery **on the backend only**. Never put credentials or the
+Mailtrap API token in the mobile app or `mobile/.env`. Mailtrap Email Sending is
+the default; verify your sending domain and configure its DNS authentication
+records before sending production email. Copy `backend/.env.example` to the
+backend's environment configuration and set:
 
 ```env
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=465
-SMTP_SECURE=true
-SMTP_USER=your-google-workspace-address@example.com
-SMTP_APP_PASSWORD=your-google-app-password-without-spaces
-EMAIL_FROM=DEGO Mobility <your-google-workspace-address@example.com>
+EMAIL_PROVIDER=mailtrap
+MAILTRAP_API_TOKEN=your-mailtrap-api-token
+EMAIL_FROM=verified-sender@your-domain.com
+EMAIL_FROM_NAME=DEGO Mobility
 ```
+
+To use Gmail SMTP instead, set `EMAIL_PROVIDER=smtp` and configure
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_APP_PASSWORD`, and
+`EMAIL_FROM`. For Gmail, use a Google App Password and use a sender address
+authorized for that account.
 
 In Docker Compose, provide these as deployment secrets/environment variables.
 Leave them out of source control and build-time mobile configuration.

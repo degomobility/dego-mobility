@@ -31,12 +31,15 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000,http://localhost:8081}
       CORS_ALLOW_ALL: ${CORS_ALLOW_ALL:-true}
       UPLOAD_DIR: /app/uploads
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-mailtrap}
+      MAILTRAP_API_TOKEN: ${MAILTRAP_API_TOKEN:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-DEGO Mobility}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_SECURE: ${SMTP_SECURE:-true}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_APP_PASSWORD: ${SMTP_APP_PASSWORD:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
       MOVERS_API_URL: http://movers-service:5101/api/v1/movers
       RENTALS_API_URL: http://car-rentals-service:5103/api/v1/car-rentals
       DELIVERY_API_URL: http://delivery-service:5104/api/v1/delivery
