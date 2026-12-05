@@ -103,6 +103,7 @@ export function OpsConsoleShell({ children }: { children: React.ReactNode }) {
     pathname === "/" ||
     pathname === "/privacy-policy" ||
     pathname === "/delete-account" ||
+    pathname === "/verify-email" ||
     pathname === "/rentals/apply" ||
     pathname === "/movers/apply"
   ) {

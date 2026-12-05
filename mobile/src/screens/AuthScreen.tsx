@@ -117,6 +117,15 @@ export function AuthScreen({
     }
   }
 
+  function openEmailVerification() {
+    setPendingEmail(email.trim().toLowerCase());
+    setCode("");
+    setError("");
+    setNotice("Enter the 6-digit code we sent to your email.");
+    setCanResendVerification(false);
+    setFlow("VERIFY_EMAIL");
+  }
+
   function showPasswordReset() {
     setError("");
     setNotice("");
@@ -353,6 +362,15 @@ export function AuthScreen({
             {flow === "AUTH" && !isRegistering && (
               <TouchableOpacity style={styles.switch} onPress={showPasswordReset}>
                 <Text style={styles.switchText}>Forgot password?</Text>
+              </TouchableOpacity>
+            )}
+            {canResendVerification && (
+              <TouchableOpacity
+                style={styles.switch}
+                onPress={openEmailVerification}
+                disabled={loading}
+              >
+                <Text style={styles.switchText}>Enter verification code</Text>
               </TouchableOpacity>
             )}
             {canResendVerification && (

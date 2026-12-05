@@ -1,6 +1,7 @@
 import { MailtrapClient } from "mailtrap";
 import nodemailer, { Transporter } from "nodemailer";
 import { env } from "../../config/env";
+import { createCodeEmail, createNoticeEmail } from "./email.templates";
 
 export class EmailService {
   private static client: MailtrapClient | undefined;
@@ -55,6 +56,7 @@ export class EmailService {
     email: string,
     subject: string,
     text: string,
+    html: string,
   ): Promise<void> {
     if (env.EMAIL_PROVIDER === "mailtrap") {
       await this.getClient().send({
@@ -62,6 +64,7 @@ export class EmailService {
         to: [{ email }],
         subject,
         text,
+        html,
       });
       return;
     }
@@ -72,6 +75,7 @@ export class EmailService {
         to: email,
         subject,
         text,
+        html,
       });
       return;
     }
@@ -87,11 +91,12 @@ export class EmailService {
     purpose: string,
     code: string,
   ): Promise<void> {
-    await this.send(
-      email,
-      subject,
-      `Your DEGO ${purpose} code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`,
+    const content = createCodeEmail(
+      purpose,
+      code,
+      env.EMAIL_VERIFICATION_URL,
     );
+    await this.send(email, subject, content.text, content.html);
   }
 
   static async sendNotice(
@@ -99,6 +104,7 @@ export class EmailService {
     subject: string,
     text: string,
   ): Promise<void> {
-    await this.send(email, subject, text);
+    const content = createNoticeEmail(subject, text);
+    await this.send(email, subject, content.text, content.html);
   }
 }
