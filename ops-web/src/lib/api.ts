@@ -85,6 +85,30 @@ export async function loginRequest(
   return result;
 }
 
+export async function verifyEmailAddress(
+  email: string,
+  code: string,
+): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, code }),
+  });
+  await decodeResponse<unknown>(response);
+}
+
+export async function resendEmailVerification(email: string): Promise<void> {
+  const response = await fetch(
+    `${API_BASE_URL}/auth/email-verification/resend`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    },
+  );
+  await decodeResponse<unknown>(response);
+}
+
 async function refreshAccessToken(): Promise<string> {
   const { refreshToken } = getStoredTokens();
   if (!refreshToken) throw new Error("Your session has expired. Sign in again.");

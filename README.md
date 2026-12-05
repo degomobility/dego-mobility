@@ -153,7 +153,12 @@ EMAIL_PROVIDER=mailtrap
 MAILTRAP_API_TOKEN=your-mailtrap-api-token
 EMAIL_FROM=verified-sender@your-domain.com
 EMAIL_FROM_NAME=DEGO Mobility
+EMAIL_VERIFICATION_URL=https://your-web-domain/verify-email
 ```
+
+`EMAIL_VERIFICATION_URL` is optional. Set it to the deployed web app's
+`/verify-email` page to include a direct verification link in account-code
+emails; otherwise, the email points to the DEGO app listing.
 
 To use Gmail SMTP instead, set `EMAIL_PROVIDER=smtp` and configure
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_APP_PASSWORD`, and

@@ -33,6 +33,7 @@ export const env = {
   MAILTRAP_API_TOKEN: process.env.MAILTRAP_API_TOKEN || "",
   MAILTRAP_SANDBOX: (process.env.MAILTRAP_SANDBOX || "true").toLowerCase() === "true",
   MAILTRAP_SANDBOX_ID: parseInt(process.env.MAILTRAP_SANDBOX_ID || "5074730", 10),
+  EMAIL_VERIFICATION_URL: process.env.EMAIL_VERIFICATION_URL || "",
   EMAIL_FROM: process.env.EMAIL_FROM || "",
   EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME || "DEGO Mobility",
   SMTP_HOST: process.env.SMTP_HOST || "smtp.gmail.com",
